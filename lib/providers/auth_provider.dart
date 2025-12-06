@@ -5,9 +5,9 @@ class AuthProvider with ChangeNotifier {
   bool _isPasswordVisible = false;
   bool _isLoading = false;
   
-  // Controllers untuk Login (disimpan di Provider agar state aman)
-  // Note: Untuk Register, controller disimpan di UI (RegisterScreen) lalu datanya dikirim ke fungsi register di bawah
-  final TextEditingController usernameController = TextEditingController(text: "Fajri Farid");
+  // Controllers untuk Login
+  // Note: Controller Register disimpan di UI (RegisterScreen)
+  final TextEditingController usernameController = TextEditingController(text: "IrgiFajriAbi");
   final TextEditingController passwordController = TextEditingController();
 
   // ----------------- GETTERS -----------------
@@ -24,6 +24,7 @@ class AuthProvider with ChangeNotifier {
 
   // Fungsi Login (Simulasi)
   Future<void> login(BuildContext context) async {
+    // 1. Validasi Input
     if (usernameController.text.isEmpty || passwordController.text.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text("Username dan Password tidak boleh kosong")),
@@ -31,44 +32,47 @@ class AuthProvider with ChangeNotifier {
       return;
     }
 
+    // 2. Set Loading True
     _isLoading = true;
     notifyListeners();
 
-    // Simulasi delay request network
+    // 3. Simulasi delay request network (2 detik)
     await Future.delayed(const Duration(seconds: 2));
 
+    // 4. Set Loading False
     _isLoading = false;
     notifyListeners();
 
-    // Navigasi jika sukses (Contoh)
-    // Navigator.pushReplacementNamed(context, '/home');
+    // 5. Login Sukses & Navigasi
     print("Login Sukses: ${usernameController.text}");
     
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text("Login Berhasil! (Mode Simulasi)")),
-    );
+    if (context.mounted) {
+      // --- UPDATE PENTING DISINI ---
+      // Arahkan ke Welcome Screen, dan 'pushReplacement' agar user tidak bisa back ke Login
+      Navigator.pushReplacementNamed(context, '/welcome');
+    }
   }
 
-  // --- TAMBAHAN: FUNGSI REGISTER ---
+  // Fungsi Register (Simulasi)
   Future<void> register(BuildContext context, {
     required String username,
     required String email,
     required String password,
   }) async {
     _isLoading = true;
-    notifyListeners(); // Update UI jadi loading
+    notifyListeners(); 
 
-    // Simulasi delay request network (seolah-olah kirim ke Firebase)
+    // Simulasi delay request network
     await Future.delayed(const Duration(seconds: 2));
 
     _isLoading = false;
-    notifyListeners(); // Matikan loading
+    notifyListeners(); 
 
     // Validasi sederhana dianggap sukses
     print("Register Sukses: $username ($email)");
     
-    // Tampilkan notifikasi sukses
     if (context.mounted) {
+      // Tampilkan notifikasi sukses
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text("Registrasi Berhasil! Silakan Login."),
@@ -76,7 +80,7 @@ class AuthProvider with ChangeNotifier {
         ),
       );
       
-      // Kembali ke halaman Login
+      // Kembali ke halaman Login agar user bisa masuk menggunakan akun barunya
       Navigator.pop(context); 
     }
   }

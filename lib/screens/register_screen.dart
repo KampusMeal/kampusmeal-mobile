@@ -11,8 +11,8 @@ class RegisterScreen extends StatefulWidget {
 
 class _RegisterScreenState extends State<RegisterScreen> {
   // Controller Text (Local State karena bersifat form input sementara)
-  final _usernameController = TextEditingController(text: "Muh Fajri Farid");
-  final _emailController = TextEditingController(text: "iniemailnyafajri@unhas.ac.id");
+  final _usernameController = TextEditingController(text: "IrgiFajriAbi");
+  final _emailController = TextEditingController(text: "iniemailnyafufufafa@unhas.ac.id");
   final _passwordController = TextEditingController(text: "IniPasswordWIR2025");
   final _confirmPasswordController = TextEditingController();
 

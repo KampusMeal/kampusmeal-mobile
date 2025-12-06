@@ -7,6 +7,7 @@ import 'providers/auth_provider.dart';
 import 'screens/splash_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/register_screen.dart';
+import 'screens/welcome_screen.dart';
 
 void main() {
   runApp(const KampusMealApp());
@@ -49,6 +50,8 @@ class KampusMealApp extends StatelessWidget {
           '/login': (context) => const LoginScreen(),
           // '/home': (context) => const HomeScreen(), // Nanti kita buat ini
           '/register': (context) => const RegisterScreen(),
+          '/welcome': (context) => const WelcomeScreen(), // Tambahkan ini
+          '/home': (context) => const Scaffold(body: Center(child: Text("Halaman Home (Dashboard)"))),
         },
       ),
     );

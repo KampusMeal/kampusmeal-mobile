@@ -80,10 +80,10 @@ class LoginScreen extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           // Input Username
-                          _buildLabel("Nama pengguna", primaryOrange),
+                          _buildLabel("Email/Nama pengguna", primaryOrange),
                           TextField(
                             controller: authProvider.usernameController,
-                            decoration: _inputDecoration("Masukkan nama pengguna", primaryOrange),
+                            decoration: _inputDecoration("Masukkan email/nama pengguna", primaryOrange),
                           ),
                           
                           const SizedBox(height: 20),
