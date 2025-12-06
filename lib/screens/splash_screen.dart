@@ -8,128 +8,78 @@ class SplashScreen extends StatefulWidget {
   State<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderStateMixin {
+class _SplashScreenState extends State<SplashScreen> {
   
   @override
   void initState() {
     super.initState();
-    // Simulasi pengecekan status login (sesuai requirement Auth)
-    // Nanti di sini kita masukkan logika cek apakah user sudah login atau belum
+    // Timer 3 detik sebelum pindah ke Login
     Timer(const Duration(seconds: 3), () {
-      // Navigasi ke halaman Login atau Home
-      // Navigator.pushReplacementNamed(context, '/login');
-      print("Navigasi ke Login Page"); 
+      if (mounted) {
+        Navigator.pushReplacementNamed(context, '/login');
+      }
     });
   }
 
   @override
   Widget build(BuildContext context) {
+    // Warna Oranye Utama sesuai desain
+    const Color primaryOrange = Color(0xFFFF7449); 
+
     return Scaffold(
+      backgroundColor: primaryOrange,
       body: Stack(
+        alignment: Alignment.center,
         children: [
-          // 1. Background Gradient (Tailwind: from-orange-400 via-orange-500 to-orange-600)
-          Container(
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  Color(0xFFFB923C), // orange-400
-                  Color(0xFFF97316), // orange-500
-                  Color(0xFFEA580C), // orange-600
-                ],
+          // ---------------------------------------------
+          // 1. DEKORASI GELOMBANG PUTIH ATAS
+          // ---------------------------------------------
+          Positioned(
+            right: -50,  
+            bottom: -100, 
+            child: Transform.rotate(
+              angle: -0.1, 
+              child: Image.asset(
+                'assets/images/apple_bg.png', 
+                width: 620, 
+                color: Colors.white.withValues(alpha: 0.8), 
+                colorBlendMode: BlendMode.srcIn, 
               ),
             ),
           ),
 
-          // 2. Decorative Background Shapes (Absolute Positioning)
-          // Top Left Circle
+          // ---------------------------------------------
+          // 2. DEKORASI GELOMBANG PUTIH BAWAH
+          // ---------------------------------------------
           Positioned(
-            top: -30,
-            left: -30,
-            child: _DecorativeCircle(size: 200, opacity: 0.2),
+            top: 0, left: 0, right: 0, height: 200,
+            child: ClipPath(
+              clipper: TopWhiteClipper(),
+              child: Container(color: Colors.white),
+            ),
           ),
-          // Top Right Circle
+
           Positioned(
-            top: 50,
-            right: -50,
-            child: _DecorativeCircle(size: 300, opacity: 0.2),
+            bottom: 0, left: 0, right: 0, height: 200,
+            child: ClipPath(
+              clipper: BottomWhiteClipper(),
+              child: Container(color: Colors.white),
+            ),
           ),
-          // Bottom Left Circle
-          Positioned(
-            bottom: 100,
-            left: -50,
-            child: _DecorativeCircle(size: 250, opacity: 0.2),
-          ),
+
+          // ---------------------------------------------
+          // 3. LOGO APPLE BACKGROUND (WATERMARK) - [BARU DITAMBAHKAN DISINI]
+          // ---------------------------------------------
           
-          // Bottom Right decoration
-          Positioned(
-            bottom: 0,
-            right: 0,
-            child: Container(
-              width: 150,
-              height: 150,
-              decoration: const BoxDecoration(
-                color: Colors.white10,
-                borderRadius: BorderRadius.only(topLeft: Radius.circular(100)),
-              ),
-            ),
-          ),
 
-          // 3. Main Content (Center)
+          // ---------------------------------------------
+          // 4. LOGO UTAMA DI TENGAH
+          // ---------------------------------------------
           Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                // Logo Icon (Menggunakan Icon bawaan Flutter untuk efisiensi, 
-                // bisa diganti SVG asset jika ingin persis sama)
-                const Icon(
-                  Icons.restaurant_menu_rounded, 
-                  size: 80, 
-                  color: Colors.white
-                ),
-                
-                const SizedBox(height: 24),
-
-                // Brand Name
-                const Text(
-                  "Kampus",
-                  style: TextStyle(
-                    fontSize: 48,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                    letterSpacing: 1.5,
-                    height: 1.0,
-                  ),
-                ),
-                const Text(
-                  "Meal",
-                  style: TextStyle(
-                    fontSize: 48,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                    letterSpacing: 1.5,
-                    height: 1.0,
-                  ),
-                ),
-
-                const SizedBox(height: 16),
-
-                // Tagline
-                const Text(
-                  "Pesan makanan kampus dengan mudah",
-                  style: TextStyle(
-                    fontSize: 16,
-                    color: Colors.white70,
-                    fontWeight: FontWeight.w300,
-                  ),
-                ),
-
-                const SizedBox(height: 48),
-
-                // Loading Indicator (Bouncing Dots)
-                const LoadingDots(),
-              ],
+            child: Image.asset(
+              'assets/images/logo_putih.png', 
+              width: 250, 
+              fit: BoxFit.contain,
             ),
           ),
         ],
@@ -138,87 +88,35 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
   }
 }
 
-// --- WIDGETS KECIL (Clean Code Practice) ---
+// --- CUSTOM CLIPPERS (TETAP SAMA) ---
 
-// Widget untuk lingkaran dekorasi background
-class _DecorativeCircle extends StatelessWidget {
-  final double size;
-  final double opacity;
-
-  const _DecorativeCircle({required this.size, required this.opacity});
-
+// Pemotong untuk bagian ATAS
+class TopWhiteClipper extends CustomClipper<Path> {
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: Colors.white.withOpacity(opacity),
-        shape: BoxShape.circle,
-      ),
-    );
+  Path getClip(Size size) {
+    var path = Path();
+    path.lineTo(0, size.height * 0.6);
+    path.quadraticBezierTo(size.width * 0.4, size.height * 0.8, size.width, 0);
+    path.lineTo(size.width, 0);
+    path.close();
+    return path;
   }
+  @override
+  bool shouldReclip(CustomClipper<Path> oldClipper) => false;
 }
 
-// Widget Animasi Loading Dots
-class LoadingDots extends StatefulWidget {
-  const LoadingDots({super.key});
-
+// Pemotong untuk bagian BAWAH
+class BottomWhiteClipper extends CustomClipper<Path> {
   @override
-  State<LoadingDots> createState() => _LoadingDotsState();
-}
-
-class _LoadingDotsState extends State<LoadingDots> with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
-
+  Path getClip(Size size) {
+    var path = Path();
+    path.moveTo(0, size.height);
+    path.lineTo(size.width, size.height);
+    path.lineTo(size.width, size.height * 0.2);
+    path.quadraticBezierTo(size.width * 0.6, size.height * 0.1, 0, size.height);
+    path.close();
+    return path;
+  }
   @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1000),
-    )..repeat();
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: 60,
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-        children: List.generate(3, (index) {
-          return AnimatedBuilder(
-            animation: _controller,
-            builder: (context, child) {
-              // Membuat efek wave/bounce sederhana dengan math sin
-              double offset = 
-                  (indexedOffset(_controller.value, index) * 2 * 3.14159);
-              double translateY = -4 * (1 + offset.abs()); // Bounce effect
-              
-              // Note: Logic animasi ini disederhanakan agar tidak terlalu kompleks
-              // Anda bisa menggantinya dengan CircularProgressIndicator jika ingin simpel
-              return Container(
-                 width: 10,
-                 height: 10,
-                 decoration: BoxDecoration(
-                   color: Colors.white.withOpacity(0.5 + (index * 0.2)),
-                   shape: BoxShape.circle,
-                 ),
-              );
-            },
-          );
-        }),
-      ),
-    );
-  }
-  
-  double indexedOffset(double value, int index) {
-    return (value + (index * 0.2)) % 1.0;
-  }
+  bool shouldReclip(CustomClipper<Path> oldClipper) => false;
 }

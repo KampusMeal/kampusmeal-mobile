@@ -153,7 +153,7 @@ class LoginScreen extends StatelessWidget {
                             children: [
                               Text("Belum punya akun? ", style: TextStyle(color: primaryOrange)),
                               GestureDetector(
-                                onTap: () {},
+                                onTap: () {Navigator.pushNamed(context, '/register');},
                                 child: Text(
                                   "Daftar di sini",
                                   style: TextStyle(color: primaryOrange, fontWeight: FontWeight.bold, decoration: TextDecoration.underline),
@@ -189,7 +189,7 @@ class LoginScreen extends StatelessWidget {
   InputDecoration _inputDecoration(String hint, Color color) {
     return InputDecoration(
       hintText: hint,
-      hintStyle: Colors.grey[400],
+      hintStyle: TextStyle(color: Colors.grey[400]),
       filled: true,
       fillColor: Colors.grey[50],
       contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
