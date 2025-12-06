@@ -74,7 +74,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               top: 0,
               left: 0,
               right: 0,
-              height: 180, // h-48 equivalent
+              height: 150, // h-48 equivalent
               child: ClipPath(
                 clipper: TopWaveClipper(),
                 child: Container(color: primaryOrange),
@@ -86,7 +86,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               bottom: 0,
               left: 0,
               right: 0,
-              height: 200, // h-64 equivalent
+              height: 130, // h-64 equivalent
               child: ClipPath(
                 clipper: BottomWaveClipper(),
                 child: Container(color: primaryOrange),
@@ -106,10 +106,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       margin: const EdgeInsets.only(bottom: 20),
                       child: Image.asset(
                         'assets/images/logo_oranye.png', // File logo yang sama
-                        height: 100, // Ukuran sedikit lebih kecil dari Login agar muat (karena form register panjang)
+                        height: 150, // Ukuran sedikit lebih kecil dari Login agar muat (karena form register panjang)
                         
-                        // Ubah warna logo putih jadi Oranye agar kontras dengan background
-                        color: primaryOrange, 
+                        
                       ),
                     ),
 
