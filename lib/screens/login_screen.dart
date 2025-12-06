@@ -22,7 +22,7 @@ class LoginScreen extends StatelessWidget {
               top: 0,
               left: 0,
               right: 0,
-              height: 200,
+              height: 150,
               child: ClipPath(
                 clipper: TopWaveClipper(),
                 child: Container(color: primaryOrange),
@@ -34,7 +34,7 @@ class LoginScreen extends StatelessWidget {
               bottom: 0,
               left: 0,
               right: 0,
-              height: 250,
+              height: 175,
               child: ClipPath(
                 clipper: BottomWaveClipper(),
                 child: Container(color: primaryOrange),
@@ -50,21 +50,15 @@ class LoginScreen extends StatelessWidget {
                     const SizedBox(height: 40),
                     
                     // Logo Section
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(Icons.restaurant, size: 48, color: primaryOrange),
-                        const SizedBox(width: 8),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text("Kampus", style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold, color: primaryOrange, height: 1)),
-                            Text("Meal", style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold, color: primaryOrange, height: 1)),
-                          ],
-                        ),
-                        const SizedBox(width: 8),
-                        Icon(Icons.flatware, size: 48, color: primaryOrange),
-                      ],
+                   Container(
+                      margin: const EdgeInsets.only(bottom: 20), // Jarak ke bawah
+                      child: Image.asset(
+                        'assets/images/logo_oranye.png', 
+                        height: 150, // Sesuaikan ukuran tinggi logo
+                        
+                                                                
+                        color: primaryOrange, 
+                      ),
                     ),
 
                     const SizedBox(height: 30),
