@@ -102,21 +102,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     const SizedBox(height: 20),
                     
                     // Logo Section (Compact Version)
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(Icons.restaurant, size: 40, color: primaryOrange),
-                        const SizedBox(width: 8),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text("Kampus", style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: primaryOrange, height: 1)),
-                            Text("Meal", style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: primaryOrange, height: 1)),
-                          ],
-                        ),
-                        const SizedBox(width: 8),
-                        Icon(Icons.flatware, size: 40, color: primaryOrange),
-                      ],
+                    Container(
+                      margin: const EdgeInsets.only(bottom: 20),
+                      child: Image.asset(
+                        'assets/images/logo_oranye.png', // File logo yang sama
+                        height: 100, // Ukuran sedikit lebih kecil dari Login agar muat (karena form register panjang)
+                        
+                        // Ubah warna logo putih jadi Oranye agar kontras dengan background
+                        color: primaryOrange, 
+                      ),
                     ),
 
                     const SizedBox(height: 20),
