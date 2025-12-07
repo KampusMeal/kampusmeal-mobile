@@ -11,15 +11,21 @@ class RegisterScreen extends StatefulWidget {
 
 class _RegisterScreenState extends State<RegisterScreen> {
   // Controller Text (Local State karena bersifat form input sementara)
-  final _usernameController = TextEditingController(text: "IrgiFajriAbi");
-  final _emailController = TextEditingController(text: "iniemailnyafufufafa@unhas.ac.id");
-  final _passwordController = TextEditingController(text: "IniPasswordWIR2025");
+  final _usernameController = TextEditingController();
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
 
   // Visibility Toggles
   bool _isPasswordVisible = false;
   bool _isConfirmPasswordVisible = false;
   bool _agreedToTerms = false;
+
+  // Error states untuk setiap field
+  String? _usernameError;
+  String? _emailError;
+  String? _passwordError;
+  String? _confirmPasswordError;
 
   final primaryOrange = const Color(0xFFFF7449);
   final tealColor = const Color(0xFF2DD4BF); // Warna teal dari desain (tailwind teal-400)
@@ -33,35 +39,99 @@ class _RegisterScreenState extends State<RegisterScreen> {
     super.dispose();
   }
 
+  // Validation Methods
+  String? _validateUsername(String value) {
+    if (value.isEmpty) return "Username wajib diisi";
+    if (value.length < 3) return "Username minimal 3 karakter";
+    if (value.length > 20) return "Username maksimal 20 karakter";
+    if (!RegExp(r'^[a-zA-Z0-9_]+$').hasMatch(value)) {
+      return "Username hanya boleh huruf, angka, dan underscore";
+    }
+    return null;
+  }
+
+  String? _validateEmail(String value) {
+    if (value.isEmpty) return "Email wajib diisi";
+    if (!RegExp(r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$')
+        .hasMatch(value)) {
+      return "Format email tidak valid";
+    }
+    return null;
+  }
+
+  String? _validatePassword(String value) {
+    if (value.isEmpty) return "Password wajib diisi";
+    if (value.length < 6) return "Password minimal 6 karakter";
+    return null;
+  }
+
+  String? _validateConfirmPassword(String value, String password) {
+    if (value.isEmpty) return "Konfirmasi password wajib diisi";
+    if (value != password) return "Password dan konfirmasi password tidak sama";
+    return null;
+  }
+
   void _handleRegister() {
-    // 1. Validasi Input Dasar
-    if (_passwordController.text != _confirmPasswordController.text) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Konfirmasi password tidak cocok!")),
-      );
+    // Clear previous errors
+    setState(() {
+      _usernameError = null;
+      _emailError = null;
+      _passwordError = null;
+      _confirmPasswordError = null;
+    });
+
+    // Clear backend error
+    context.read<AuthProvider>().clearError();
+
+    // 1. Validate all fields
+    final usernameError = _validateUsername(_usernameController.text);
+    final emailError = _validateEmail(_emailController.text);
+    final passwordError = _validatePassword(_passwordController.text);
+    final confirmPasswordError = _validateConfirmPassword(
+      _confirmPasswordController.text,
+      _passwordController.text,
+    );
+
+    // 2. Check if any validation error
+    if (usernameError != null ||
+        emailError != null ||
+        passwordError != null ||
+        confirmPasswordError != null) {
+      setState(() {
+        _usernameError = usernameError;
+        _emailError = emailError;
+        _passwordError = passwordError;
+        _confirmPasswordError = confirmPasswordError;
+      });
       return;
     }
-    
+
+    // 3. Check terms agreement
     if (!_agreedToTerms) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Anda harus menyetujui Syarat & Ketentuan.")),
+        const SnackBar(
+          content: Text("Anda harus menyetujui Syarat & Ketentuan"),
+          backgroundColor: Colors.red,
+        ),
       );
       return;
     }
 
-    // 2. Panggil Provider
+    // 4. All valid, call provider
     context.read<AuthProvider>().register(
-      context,
-      username: _usernameController.text,
-      email: _emailController.text,
-      password: _passwordController.text,
-    );
+          context,
+          username: _usernameController.text.trim(),
+          email: _emailController.text.trim(),
+          password: _passwordController.text,
+          confirmPassword: _confirmPasswordController.text,
+        );
   }
 
   @override
   Widget build(BuildContext context) {
-    // Mengambil state loading dari provider
+    // Mengambil state loading dan error dari provider
     final isLoading = context.select<AuthProvider, bool>((p) => p.isLoading);
+    final backendError = context.select<AuthProvider, String?>((p) => p.errorMessage);
 
     return Scaffold(
       backgroundColor: Colors.grey[50],
@@ -131,12 +201,46 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
+                          // Backend Error Display
+                          if (backendError != null)
+                            Container(
+                              padding: const EdgeInsets.all(12),
+                              margin: const EdgeInsets.only(bottom: 16),
+                              decoration: BoxDecoration(
+                                color: Colors.red.shade50,
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(color: Colors.red.shade200),
+                              ),
+                              child: Row(
+                                children: [
+                                  Icon(Icons.error_outline, color: Colors.red.shade700, size: 20),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      backendError,
+                                      style: TextStyle(color: Colors.red.shade700, fontSize: 14),
+                                    ),
+                                  ),
+                                  GestureDetector(
+                                    onTap: () => context.read<AuthProvider>().clearError(),
+                                    child: Icon(Icons.close, color: Colors.red.shade700, size: 18),
+                                  ),
+                                ],
+                              ),
+                            ),
+
                           // Username
                           _buildLabel("Nama pengguna"),
                           _buildTextField(
                             controller: _usernameController,
                             hint: "Masukkan nama pengguna",
                             icon: Icons.person_outline,
+                            errorText: _usernameError,
+                            onChanged: (_) {
+                              if (_usernameError != null) {
+                                setState(() => _usernameError = null);
+                              }
+                            },
                           ),
                           const SizedBox(height: 16),
 
@@ -147,6 +251,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             hint: "Masukkan alamat email",
                             icon: Icons.email_outlined,
                             inputType: TextInputType.emailAddress,
+                            errorText: _emailError,
+                            onChanged: (_) {
+                              if (_emailError != null) {
+                                setState(() => _emailError = null);
+                              }
+                            },
                           ),
                           const SizedBox(height: 16),
 
@@ -158,6 +268,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             isPassword: true,
                             isVisible: _isPasswordVisible,
                             onVisibilityToggle: () => setState(() => _isPasswordVisible = !_isPasswordVisible),
+                            errorText: _passwordError,
+                            onChanged: (_) {
+                              if (_passwordError != null) {
+                                setState(() => _passwordError = null);
+                              }
+                            },
                           ),
                           const SizedBox(height: 16),
 
@@ -169,6 +285,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             isPassword: true,
                             isVisible: _isConfirmPasswordVisible,
                             onVisibilityToggle: () => setState(() => _isConfirmPasswordVisible = !_isConfirmPasswordVisible),
+                            errorText: _confirmPasswordError,
+                            onChanged: (_) {
+                              if (_confirmPasswordError != null) {
+                                setState(() => _confirmPasswordError = null);
+                              }
+                            },
                           ),
                           const SizedBox(height: 20),
 
@@ -272,37 +394,57 @@ class _RegisterScreenState extends State<RegisterScreen> {
     bool isVisible = false,
     VoidCallback? onVisibilityToggle,
     TextInputType inputType = TextInputType.text,
+    String? errorText,
+    Function(String)? onChanged,
   }) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.grey[50],
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: TextField(
-        controller: controller,
-        obscureText: isPassword && !isVisible,
-        keyboardType: inputType,
-        style: const TextStyle(fontSize: 16),
-        decoration: InputDecoration(
-          hintText: hint,
-          hintStyle: TextStyle(color: Colors.grey[400]),
-          contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-          border: OutlineInputBorder(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          decoration: BoxDecoration(
+            color: Colors.grey[50],
             borderRadius: BorderRadius.circular(16),
-            borderSide: BorderSide.none,
           ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(16),
-            borderSide: BorderSide(color: primaryOrange, width: 2),
+          child: TextField(
+            controller: controller,
+            obscureText: isPassword && !isVisible,
+            keyboardType: inputType,
+            style: const TextStyle(fontSize: 16),
+            onChanged: onChanged,
+            decoration: InputDecoration(
+              hintText: hint,
+              hintStyle: TextStyle(color: Colors.grey[400]),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(16),
+                borderSide: BorderSide.none,
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(16),
+                borderSide: BorderSide(color: errorText != null ? Colors.red : primaryOrange, width: 2),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(16),
+                borderSide: errorText != null ? const BorderSide(color: Colors.red, width: 1) : BorderSide.none,
+              ),
+              suffixIcon: isPassword
+                  ? IconButton(
+                      icon: Icon(isVisible ? Icons.visibility : Icons.visibility_off, color: primaryOrange),
+                      onPressed: onVisibilityToggle,
+                    )
+                  : (icon != null ? Icon(icon, color: Colors.grey[400]) : null),
+            ),
           ),
-          suffixIcon: isPassword
-              ? IconButton(
-                  icon: Icon(isVisible ? Icons.visibility : Icons.visibility_off, color: primaryOrange),
-                  onPressed: onVisibilityToggle,
-                )
-              : (icon != null ? Icon(icon, color: Colors.grey[400]) : null),
         ),
-      ),
+        if (errorText != null)
+          Padding(
+            padding: const EdgeInsets.only(left: 12, top: 6),
+            child: Text(
+              errorText,
+              style: const TextStyle(color: Colors.red, fontSize: 12),
+            ),
+          ),
+      ],
     );
   }
 }
