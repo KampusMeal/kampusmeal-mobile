@@ -1,15 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:provider/provider.dart';
 
 // Import file-file yang sudah kita buat (sesuaikan nama project Anda jika perlu)
 // Jika error, pastikan path import-nya benar
 import 'providers/auth_provider.dart';
-import 'screens/splash_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/register_screen.dart';
+import 'screens/splash_screen.dart';
 import 'screens/welcome_screen.dart';
 
-void main() {
+Future<void> main() async {
+  // Load environment variables
+  await dotenv.load(fileName: ".env");
   runApp(const KampusMealApp());
 }
 
@@ -21,37 +24,39 @@ class KampusMealApp extends StatelessWidget {
     // 1. MultiProvider: Syarat Wajib State Management [Requirements: Poin 19, 20]
     // Kita bungkus seluruh aplikasi agar AuthProvider bisa diakses dari mana saja.
     return MultiProvider(
-      providers: [
-        ChangeNotifierProvider(create: (_) => AuthProvider()),
-      ],
+      providers: [ChangeNotifierProvider(create: (_) => AuthProvider())],
       child: MaterialApp(
         title: 'Kampus Meal',
-        debugShowCheckedModeBanner: false, // Menghilangkan banner debug di pojok kanan
-        
+        debugShowCheckedModeBanner:
+            false, // Menghilangkan banner debug di pojok kanan
         // 2. Global Theme: Mengatur warna utama aplikasi sesuai desain (Orange)
         theme: ThemeData(
           useMaterial3: true,
           colorScheme: ColorScheme.fromSeed(
-            seedColor: const Color(0xFFFF7449), // Warna utama dari desain Login Anda
+            seedColor: const Color(
+              0xFFFF7449,
+            ), // Warna utama dari desain Login Anda
             primary: const Color(0xFFFF7449),
             secondary: const Color(0xFFFB923C),
           ),
           scaffoldBackgroundColor: Colors.grey[50],
           // Mengatur font default (Opsional, jika ingin pakai Google Fonts nanti)
-          fontFamily: 'Roboto', 
+          fontFamily: 'Roboto',
         ),
 
         // 3. Routing: Mengatur alur navigasi halaman
         // Kita mulai dari SplashScreen
         home: const SplashScreen(),
-        
+
         // Mendaftarkan nama rute agar navigasi lebih rapi
         routes: {
           '/login': (context) => const LoginScreen(),
           // '/home': (context) => const HomeScreen(), // Nanti kita buat ini
           '/register': (context) => const RegisterScreen(),
           '/welcome': (context) => const WelcomeScreen(), // Tambahkan ini
-          '/home': (context) => const Scaffold(body: Center(child: Text("Halaman Home (Dashboard)"))),
+          '/home': (context) => const Scaffold(
+            body: Center(child: Text("Halaman Home (Dashboard)")),
+          ),
         },
       ),
     );
