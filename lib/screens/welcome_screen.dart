@@ -74,13 +74,13 @@ class _WelcomeScreenState extends State<WelcomeScreen> with TickerProviderStateM
           
           // Apple Kanan Atas (Kecil)
           Positioned(
-            top: -20,
-            right: -40,
+            top: -3,
+            right: -30,
             child: Transform.rotate(
               angle: 0.5,
               child: Image.asset(
                 'assets/images/apple_bg1.png',
-                width: 300,
+                width: 320,
                 color: Colors.white.withValues(alpha: 0.8), // Opacity samar
                 colorBlendMode: BlendMode.srcIn,
               ),

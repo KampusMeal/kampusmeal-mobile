@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-// Import file-file yang sudah kita buat (sesuaikan nama project Anda jika perlu)
-// Jika error, pastikan path import-nya benar
+// Import file-file yang sudah kita buat
 import 'providers/auth_provider.dart';
 import 'screens/splash_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/register_screen.dart';
 import 'screens/welcome_screen.dart';
+import 'screens/home_screen.dart'; // IMPORT BARU: Jangan lupa file home_screen.dart harus sudah dibuat
 
 void main() {
   runApp(const KampusMealApp());
@@ -37,7 +37,7 @@ class KampusMealApp extends StatelessWidget {
             secondary: const Color(0xFFFB923C),
           ),
           scaffoldBackgroundColor: Colors.grey[50],
-          // Mengatur font default (Opsional, jika ingin pakai Google Fonts nanti)
+          // Mengatur font default
           fontFamily: 'Roboto', 
         ),
 
@@ -48,10 +48,9 @@ class KampusMealApp extends StatelessWidget {
         // Mendaftarkan nama rute agar navigasi lebih rapi
         routes: {
           '/login': (context) => const LoginScreen(),
-          // '/home': (context) => const HomeScreen(), // Nanti kita buat ini
           '/register': (context) => const RegisterScreen(),
-          '/welcome': (context) => const WelcomeScreen(), // Tambahkan ini
-          '/home': (context) => const Scaffold(body: Center(child: Text("Halaman Home (Dashboard)"))),
+          '/welcome': (context) => const WelcomeScreen(),
+          '/home': (context) => const HomeScreen(), // UPDATE: Sekarang mengarah ke HomeScreen asli
         },
       ),
     );
