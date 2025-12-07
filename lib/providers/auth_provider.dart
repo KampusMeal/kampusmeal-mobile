@@ -1,9 +1,14 @@
 import 'package:flutter/material.dart';
+import '../services/auth_service.dart';
 
 class AuthProvider with ChangeNotifier {
   // ----------------- STATE -----------------
   bool _isPasswordVisible = false;
   bool _isLoading = false;
+  String? _errorMessage;
+  
+  // Service
+  final AuthService _authService = AuthService();
   
   // Controllers untuk Login
   // Note: Controller Register disimpan di UI (RegisterScreen)
@@ -13,8 +18,15 @@ class AuthProvider with ChangeNotifier {
   // ----------------- GETTERS -----------------
   bool get isPasswordVisible => _isPasswordVisible;
   bool get isLoading => _isLoading;
+  String? get errorMessage => _errorMessage;
 
   // ----------------- ACTIONS -----------------
+
+  // Clear error message
+  void clearError() {
+    _errorMessage = null;
+    notifyListeners();
+  }
 
   // Toggle mata (Show/Hide Password)
   void togglePasswordVisibility() {
@@ -53,35 +65,55 @@ class AuthProvider with ChangeNotifier {
     }
   }
 
-  // Fungsi Register (Simulasi)
+  // Fungsi Register (Real API Call)
   Future<void> register(BuildContext context, {
     required String username,
     required String email,
     required String password,
+    required String confirmPassword,
   }) async {
-    _isLoading = true;
-    notifyListeners(); 
-
-    // Simulasi delay request network
-    await Future.delayed(const Duration(seconds: 2));
-
-    _isLoading = false;
-    notifyListeners(); 
-
-    // Validasi sederhana dianggap sukses
-    print("Register Sukses: $username ($email)");
+    // 1. Clear previous error
+    _errorMessage = null;
     
-    if (context.mounted) {
-      // Tampilkan notifikasi sukses
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text("Registrasi Berhasil! Silakan Login."),
-          backgroundColor: Colors.green,
-        ),
-      );
+    // 2. Set loading true
+    _isLoading = true;
+    notifyListeners();
+
+    // 3. Call API
+    final result = await _authService.register(
+      username: username,
+      email: email,
+      password: password,
+      confirmPassword: confirmPassword,
+    );
+
+    // 4. Set loading false
+    _isLoading = false;
+
+    // 5. Handle result
+    if (result['success'] == true) {
+      // Success
+      notifyListeners();
       
-      // Kembali ke halaman Login agar user bisa masuk menggunakan akun barunya
-      Navigator.pop(context); 
+      if (context.mounted) {
+        // Tampilkan notifikasi sukses
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(result['message'] ?? 'Registrasi Berhasil! Silakan Login.'),
+            backgroundColor: Colors.green,
+            duration: const Duration(seconds: 3),
+          ),
+        );
+        
+        // Kembali ke halaman Login
+        Navigator.pop(context);
+      }
+    } else {
+      // Error
+      _errorMessage = result['message'];
+      notifyListeners();
+      
+      // Tampilkan error di UI (akan ditampilkan di RegisterScreen)
     }
   }
 }
