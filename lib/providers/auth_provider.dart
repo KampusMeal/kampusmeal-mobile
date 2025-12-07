@@ -96,25 +96,41 @@ class AuthProvider with ChangeNotifier {
     }
   }
 
-  // Fungsi Logout
+  // Fungsi Logout (dengan API call ke backend)
   Future<void> logout(BuildContext context) async {
-    // Clear state
+    // 1. Set loading state
+    _isLoading = true;
+    notifyListeners();
+
+    // 2. Call API logout (best effort - invalidate token di Firebase)
+    if (_token != null) {
+      try {
+        await _authService.logout(token: _token!);
+        // Ignore result - logout tetap lanjut meskipun API gagal
+      } catch (e) {
+        // Ignore error - logout tetap lanjut
+      }
+    }
+
+    // 3. Clear state
     _token = null;
     _userData = null;
     _isAuthenticated = false;
     _errorMessage = null;
 
-    // Clear controllers
+    // 4. Clear controllers
     usernameController.clear();
     passwordController.clear();
 
-    // Delete from local storage
+    // 5. Delete from local storage
     await TokenStorage.clearAll();
 
+    // 6. Set loading false
+    _isLoading = false;
     notifyListeners();
 
+    // 7. Navigate to login
     if (context.mounted) {
-      // Navigate to login
       Navigator.pushReplacementNamed(context, '/login');
     }
   }
