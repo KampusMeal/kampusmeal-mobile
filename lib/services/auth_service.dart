@@ -1,0 +1,152 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:http/http.dart' as http;
+
+class AuthService {
+  final String baseUrl =
+      dotenv.env['API_BASE_URL'] ??
+      'https://api-kampusmeal.fajrifarid.com/api/v1';
+
+  /// Register user baru ke backend
+  /// Returns: {success: bool, message: String, data: Map?}
+  Future<Map<String, dynamic>> register({
+    required String username,
+    required String email,
+    required String password,
+    required String confirmPassword,
+  }) async {
+    try {
+      // 1. Setup request
+      final url = Uri.parse('$baseUrl/auth/register');
+      final headers = {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+      };
+      final body = jsonEncode({
+        'username': username,
+        'email': email,
+        'password': password,
+        'confirmPassword': confirmPassword,
+      });
+
+      // 2. POST request dengan timeout 15 detik
+      final response = await http
+          .post(url, headers: headers, body: body)
+          .timeout(const Duration(seconds: 15));
+
+      // 3. Parse response
+      final responseData = jsonDecode(response.body) as Map<String, dynamic>;
+
+      // 4. Handle response berdasarkan status code
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        // Success (200-299)
+        return {
+          'success': true,
+          'message': responseData['message'] ?? 'Registrasi berhasil',
+          'data': responseData['user'],
+        };
+      } else if (response.statusCode >= 400 && response.statusCode < 500) {
+        // Client Error (400-499) - Validation atau Conflict
+        return {
+          'success': false,
+          'message': _extractErrorMessage(responseData),
+        };
+      } else {
+        // Server Error (500+)
+        return {
+          'success': false,
+          'message': 'Terjadi kesalahan server, silakan coba lagi nanti',
+        };
+      }
+    } on SocketException {
+      // Network error - tidak ada koneksi internet
+      return {
+        'success': false,
+        'message':
+            'Tidak dapat terhubung ke server. Periksa koneksi internet Anda',
+      };
+    } on TimeoutException {
+      // Request timeout
+      return {
+        'success': false,
+        'message': 'Koneksi timeout. Silakan coba lagi',
+      };
+    } on FormatException {
+      // JSON parse error
+      return {
+        'success': false,
+        'message': 'Terjadi kesalahan dalam memproses data',
+      };
+    } catch (e) {
+      // Unknown error - jangan expose detail error
+      return {
+        'success': false,
+        'message': 'Terjadi kesalahan tidak terduga. Silakan coba lagi',
+      };
+    }
+  }
+
+  /// Extract dan filter error message dari response backend
+  String _extractErrorMessage(Map<String, dynamic> responseData) {
+    final message = responseData['message'];
+
+    // Jika message adalah array (multiple validation errors)
+    if (message is List && message.isNotEmpty) {
+      // Ambil error pertama saja untuk simplicity
+      return _filterErrorMessage(message.first.toString());
+    }
+
+    // Jika message adalah string
+    if (message is String) {
+      return _filterErrorMessage(message);
+    }
+
+    // Fallback jika format tidak sesuai
+    return 'Terjadi kesalahan, silakan coba lagi';
+  }
+
+  /// Filter error message untuk keamanan
+  /// Hanya tampilkan error yang user-friendly
+  String _filterErrorMessage(String message) {
+    // Map error messages yang diizinkan untuk ditampilkan
+    final allowedErrors = {
+      // Zod validation errors
+      'Username wajib diisi': 'Username wajib diisi',
+      'Username minimal 3 karakter': 'Username minimal 3 karakter',
+      'Username maksimal 20 karakter': 'Username maksimal 20 karakter',
+      'Username hanya boleh huruf, angka, dan underscore':
+          'Username hanya boleh huruf, angka, dan underscore',
+      'Email wajib diisi': 'Email wajib diisi',
+      'Format email tidak valid': 'Format email tidak valid',
+      'Password wajib diisi': 'Password wajib diisi',
+      'Password minimal 6 karakter': 'Password minimal 6 karakter',
+      'Konfirmasi password wajib diisi': 'Konfirmasi password wajib diisi',
+      'Password dan konfirmasi password tidak sama':
+          'Password dan konfirmasi password tidak sama',
+
+      // Firebase Auth errors (wrapped by NestJS)
+      'auth/email-already-in-use': 'Email sudah terdaftar',
+      'auth/invalid-email': 'Format email tidak valid',
+      'auth/weak-password': 'Password terlalu lemah',
+
+      // Custom backend errors
+      'Email sudah terdaftar': 'Email sudah terdaftar',
+      'Username sudah digunakan': 'Username sudah digunakan',
+      'email-already-exists': 'Email sudah terdaftar',
+      'username-taken': 'Username sudah digunakan',
+    };
+
+    // Check apakah message ada di allowed list
+    for (var key in allowedErrors.keys) {
+      if (message.toLowerCase().contains(key.toLowerCase())) {
+        return allowedErrors[key]!;
+      }
+    }
+
+    // Jika error tidak dikenali, return generic message
+    return 'Terjadi kesalahan, silakan coba lagi';
+  }
+}
