@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../providers/auth_provider.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -70,23 +71,32 @@ class HomeScreen extends StatelessWidget {
   void _showLogoutDialog(BuildContext context, AuthProvider authProvider) {
     showDialog(
       context: context,
+      barrierDismissible: false, // Tidak bisa dismiss dengan tap outside
       builder: (context) => AlertDialog(
         title: const Text('Logout'),
         content: const Text('Apakah Anda yakin ingin keluar?'),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: authProvider.isLoading ? null : () => Navigator.pop(context),
             child: const Text('Batal'),
           ),
           TextButton(
-            onPressed: () {
-              Navigator.pop(context);
-              authProvider.logout(context);
-            },
-            child: const Text(
-              'Logout',
-              style: TextStyle(color: Colors.red),
-            ),
+            onPressed: authProvider.isLoading
+                ? null
+                : () {
+                    Navigator.pop(context);
+                    authProvider.logout(context);
+                  },
+            child: authProvider.isLoading
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Text(
+                    'Logout',
+                    style: TextStyle(color: Colors.red),
+                  ),
           ),
         ],
       ),

@@ -189,6 +189,77 @@ class AuthService {
     }
   }
 
+  /// Logout user dari backend (invalidate token di Firebase)
+  /// Returns: {success: bool, message: String}
+  /// Note: Selalu return success karena logout harus berhasil dari perspektif user
+  Future<Map<String, dynamic>> logout({
+    required String token,
+  }) async {
+    try {
+      // 1. Setup request
+      final url = Uri.parse('$baseUrl/auth/logout');
+      final headers = {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'Authorization': 'Bearer $token',
+      };
+
+      // 2. POST request dengan timeout (BODY KOSONG)
+      final response = await http
+          .post(url, headers: headers)
+          .timeout(const Duration(seconds: 10));
+
+      // 3. Parse response
+      final responseData = jsonDecode(response.body) as Map<String, dynamic>;
+
+      // 4. Handle response
+      if (response.statusCode == 200) {
+        // Success - Token invalidated di Firebase
+        return {
+          'success': true,
+          'message': responseData['message'] ?? 'Logout berhasil',
+        };
+      } else if (response.statusCode == 401) {
+        // Token invalid/expired - tetap anggap sukses
+        // Karena tujuan logout adalah clear session
+        return {
+          'success': true,
+          'message': 'Logout berhasil',
+        };
+      } else {
+        // Server error - tetap lanjutkan logout di client
+        return {
+          'success': true,
+          'message': 'Logout berhasil',
+        };
+      }
+    } on SocketException {
+      // Network error - tetap lanjutkan logout di client
+      return {
+        'success': true,
+        'message': 'Logout berhasil',
+      };
+    } on TimeoutException {
+      // Timeout - tetap lanjutkan logout di client
+      return {
+        'success': true,
+        'message': 'Logout berhasil',
+      };
+    } on FormatException {
+      // JSON parse error - tetap lanjutkan logout di client
+      return {
+        'success': true,
+        'message': 'Logout berhasil',
+      };
+    } catch (e) {
+      // Any error - tetap lanjutkan logout di client
+      return {
+        'success': true,
+        'message': 'Logout berhasil',
+      };
+    }
+  }
+
   /// Filter error message untuk keamanan
   /// Hanya tampilkan error yang user-friendly
   String _filterErrorMessage(String message) {
