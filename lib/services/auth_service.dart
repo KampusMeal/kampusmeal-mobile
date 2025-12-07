@@ -108,6 +108,87 @@ class AuthService {
     return 'Terjadi kesalahan, silakan coba lagi';
   }
 
+  /// Login user ke backend
+  /// Returns: {success: bool, message: String, token: String?, user: Map?}
+  Future<Map<String, dynamic>> login({
+    required String identifier,
+    required String password,
+  }) async {
+    try {
+      // 1. Setup request
+      final url = Uri.parse('$baseUrl/auth/login');
+      final headers = {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+      };
+      final body = jsonEncode({
+        'identifier': identifier,
+        'password': password,
+      });
+
+      // 2. POST request dengan timeout 15 detik
+      final response = await http
+          .post(url, headers: headers, body: body)
+          .timeout(const Duration(seconds: 15));
+
+      // 3. Parse response
+      final responseData = jsonDecode(response.body) as Map<String, dynamic>;
+
+      // 4. Handle response berdasarkan status code
+      if (response.statusCode == 200) {
+        // Success - Login berhasil
+        return {
+          'success': true,
+          'message': responseData['message'] ?? 'Login berhasil',
+          'token': responseData['token'],
+          'user': responseData['user'],
+        };
+      } else if (response.statusCode == 401) {
+        // Unauthorized - Email/Username atau password salah
+        return {
+          'success': false,
+          'message': 'Email/Username atau password salah',
+        };
+      } else if (response.statusCode >= 400 && response.statusCode < 500) {
+        // Client Error (400-499) - Validation error
+        return {
+          'success': false,
+          'message': _extractErrorMessage(responseData),
+        };
+      } else {
+        // Server Error (500+)
+        return {
+          'success': false,
+          'message': 'Terjadi kesalahan server, silakan coba lagi nanti',
+        };
+      }
+    } on SocketException {
+      // Network error - tidak ada koneksi internet
+      return {
+        'success': false,
+        'message': 'Tidak dapat terhubung ke server. Periksa koneksi internet Anda',
+      };
+    } on TimeoutException {
+      // Request timeout
+      return {
+        'success': false,
+        'message': 'Koneksi timeout. Silakan coba lagi',
+      };
+    } on FormatException {
+      // JSON parse error
+      return {
+        'success': false,
+        'message': 'Terjadi kesalahan dalam memproses data',
+      };
+    } catch (e) {
+      // Unknown error - jangan expose detail error
+      return {
+        'success': false,
+        'message': 'Terjadi kesalahan tidak terduga. Silakan coba lagi',
+      };
+    }
+  }
+
   /// Filter error message untuk keamanan
   /// Hanya tampilkan error yang user-friendly
   String _filterErrorMessage(String message) {
@@ -132,11 +213,16 @@ class AuthService {
       'auth/invalid-email': 'Format email tidak valid',
       'auth/weak-password': 'Password terlalu lemah',
 
-      // Custom backend errors
+      // Custom backend errors (register)
       'Email sudah terdaftar': 'Email sudah terdaftar',
       'Username sudah digunakan': 'Username sudah digunakan',
       'email-already-exists': 'Email sudah terdaftar',
       'username-taken': 'Username sudah digunakan',
+
+      // Login errors
+      'Email/Username atau password salah': 'Email/Username atau password salah',
+      'Identifier wajib diisi': 'Email/Username wajib diisi',
+      'Akun Anda telah dinonaktifkan': 'Akun Anda telah dinonaktifkan',
     };
 
     // Check apakah message ada di allowed list

@@ -2,14 +2,63 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
 
-class LoginScreen extends StatelessWidget {
+class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
+
+  @override
+  State<LoginScreen> createState() => _LoginScreenState();
+}
+
+class _LoginScreenState extends State<LoginScreen> {
+  // Error states
+  String? _identifierError;
+  String? _passwordError;
+
+  final primaryOrange = const Color(0xFFFF7449);
+
+  // Validation methods
+  String? _validateIdentifier(String value) {
+    if (value.isEmpty) return "Email/Username wajib diisi";
+    return null;
+  }
+
+  String? _validatePassword(String value) {
+    if (value.isEmpty) return "Password wajib diisi";
+    // TIDAK ADA VALIDASI LAIN untuk security reasons
+    return null;
+  }
+
+  void _handleLogin(BuildContext context, AuthProvider authProvider) {
+    // Clear previous errors
+    setState(() {
+      _identifierError = null;
+      _passwordError = null;
+    });
+
+    // Clear backend error
+    authProvider.clearError();
+
+    // Validate fields
+    final identifierError = _validateIdentifier(authProvider.usernameController.text);
+    final passwordError = _validatePassword(authProvider.passwordController.text);
+
+    if (identifierError != null || passwordError != null) {
+      setState(() {
+        _identifierError = identifierError;
+        _passwordError = passwordError;
+      });
+      return;
+    }
+
+    // All valid, call login
+    authProvider.login(context);
+  }
 
   @override
   Widget build(BuildContext context) {
     // Mengakses provider
     final authProvider = Provider.of<AuthProvider>(context);
-    final primaryOrange = const Color(0xFFFF7449); // Warna #ff7449 dari desain
+    final backendError = authProvider.errorMessage;
 
     return Scaffold(
       backgroundColor: Colors.grey[50], // bg-gray-50
@@ -79,29 +128,63 @@ class LoginScreen extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          // Input Username
+                          // Backend Error Display
+                          if (backendError != null)
+                            Container(
+                              padding: const EdgeInsets.all(12),
+                              margin: const EdgeInsets.only(bottom: 16),
+                              decoration: BoxDecoration(
+                                color: Colors.red.shade50,
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(color: Colors.red.shade200),
+                              ),
+                              child: Row(
+                                children: [
+                                  Icon(Icons.error_outline, color: Colors.red.shade700, size: 20),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      backendError,
+                                      style: TextStyle(color: Colors.red.shade700, fontSize: 14),
+                                    ),
+                                  ),
+                                  GestureDetector(
+                                    onTap: () => authProvider.clearError(),
+                                    child: Icon(Icons.close, color: Colors.red.shade700, size: 18),
+                                  ),
+                                ],
+                              ),
+                            ),
+
+                          // Input Username/Email
                           _buildLabel("Email/Nama pengguna", primaryOrange),
-                          TextField(
+                          _buildTextField(
                             controller: authProvider.usernameController,
-                            decoration: _inputDecoration("Masukkan email/nama pengguna", primaryOrange),
+                            hint: "Masukkan email atau username",
+                            errorText: _identifierError,
+                            onChanged: (_) {
+                              if (_identifierError != null) {
+                                setState(() => _identifierError = null);
+                              }
+                            },
                           ),
                           
                           const SizedBox(height: 20),
 
                           // Input Password
                           _buildLabel("Kata sandi", primaryOrange),
-                          TextField(
+                          _buildTextField(
                             controller: authProvider.passwordController,
-                            obscureText: !authProvider.isPasswordVisible,
-                            decoration: _inputDecoration("Masukkan kata sandi", primaryOrange).copyWith(
-                              suffixIcon: IconButton(
-                                icon: Icon(
-                                  authProvider.isPasswordVisible ? Icons.visibility : Icons.visibility_off,
-                                  color: primaryOrange,
-                                ),
-                                onPressed: authProvider.togglePasswordVisibility,
-                              ),
-                            ),
+                            hint: "Masukkan kata sandi",
+                            isPassword: true,
+                            isVisible: authProvider.isPasswordVisible,
+                            onVisibilityToggle: authProvider.togglePasswordVisibility,
+                            errorText: _passwordError,
+                            onChanged: (_) {
+                              if (_passwordError != null) {
+                                setState(() => _passwordError = null);
+                              }
+                            },
                           ),
 
                           const SizedBox(height: 10),
@@ -126,7 +209,7 @@ class LoginScreen extends StatelessWidget {
                             width: double.infinity,
                             height: 55,
                             child: ElevatedButton(
-                              onPressed: authProvider.isLoading ? null : () => authProvider.login(context),
+                              onPressed: authProvider.isLoading ? null : () => _handleLogin(context, authProvider),
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: primaryOrange,
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -178,22 +261,71 @@ class LoginScreen extends StatelessWidget {
     );
   }
 
-  // Helper untuk Style Input
-  InputDecoration _inputDecoration(String hint, Color color) {
-    return InputDecoration(
-      hintText: hint,
-      hintStyle: TextStyle(color: Colors.grey[400]),
-      filled: true,
-      fillColor: Colors.grey[50],
-      contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
-        borderSide: BorderSide.none,
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
-        borderSide: BorderSide(color: color, width: 2),
-      ),
+  // Helper untuk TextField dengan error handling
+  Widget _buildTextField({
+    required TextEditingController controller,
+    required String hint,
+    bool isPassword = false,
+    bool isVisible = false,
+    VoidCallback? onVisibilityToggle,
+    String? errorText,
+    Function(String)? onChanged,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          decoration: BoxDecoration(
+            color: Colors.grey[50],
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: TextField(
+            controller: controller,
+            obscureText: isPassword && !isVisible,
+            style: const TextStyle(fontSize: 16),
+            onChanged: onChanged,
+            decoration: InputDecoration(
+              hintText: hint,
+              hintStyle: TextStyle(color: Colors.grey[400]),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(16),
+                borderSide: BorderSide.none,
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(16),
+                borderSide: BorderSide(
+                  color: errorText != null ? Colors.red : primaryOrange,
+                  width: 2,
+                ),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(16),
+                borderSide: errorText != null
+                    ? const BorderSide(color: Colors.red, width: 1)
+                    : BorderSide.none,
+              ),
+              suffixIcon: isPassword
+                  ? IconButton(
+                      icon: Icon(
+                        isVisible ? Icons.visibility : Icons.visibility_off,
+                        color: primaryOrange,
+                      ),
+                      onPressed: onVisibilityToggle,
+                    )
+                  : null,
+            ),
+          ),
+        ),
+        if (errorText != null)
+          Padding(
+            padding: const EdgeInsets.only(left: 12, top: 6),
+            child: Text(
+              errorText,
+              style: const TextStyle(color: Colors.red, fontSize: 12),
+            ),
+          ),
+      ],
     );
   }
 }

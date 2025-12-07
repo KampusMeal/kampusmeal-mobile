@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../providers/auth_provider.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -13,12 +15,29 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   void initState() {
     super.initState();
-    // Timer 3 detik sebelum pindah ke Login
-    Timer(const Duration(seconds: 3), () {
-      if (mounted) {
-        Navigator.pushReplacementNamed(context, '/login');
-      }
-    });
+    _checkAuthAndNavigate();
+  }
+
+  Future<void> _checkAuthAndNavigate() async {
+    // Wait for splash animation (2 detik)
+    await Future.delayed(const Duration(seconds: 2));
+    
+    if (!mounted) return;
+    
+    // Check auth status dari local storage
+    final authProvider = context.read<AuthProvider>();
+    await authProvider.checkAuthStatus();
+    
+    if (!mounted) return;
+    
+    // Navigate based on auth status
+    if (authProvider.isAuthenticated) {
+      // User sudah login, langsung ke home
+      Navigator.pushReplacementNamed(context, '/home');
+    } else {
+      // User belum login, ke login screen
+      Navigator.pushReplacementNamed(context, '/login');
+    }
   }
 
   @override

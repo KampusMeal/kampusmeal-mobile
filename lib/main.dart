@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 // Import file-file yang sudah kita buat (sesuaikan nama project Anda jika perlu)
 // Jika error, pastikan path import-nya benar
 import 'providers/auth_provider.dart';
+import 'screens/home_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/register_screen.dart';
 import 'screens/splash_screen.dart';
@@ -51,12 +52,9 @@ class KampusMealApp extends StatelessWidget {
         // Mendaftarkan nama rute agar navigasi lebih rapi
         routes: {
           '/login': (context) => const LoginScreen(),
-          // '/home': (context) => const HomeScreen(), // Nanti kita buat ini
           '/register': (context) => const RegisterScreen(),
-          '/welcome': (context) => const WelcomeScreen(), // Tambahkan ini
-          '/home': (context) => const Scaffold(
-            body: Center(child: Text("Halaman Home (Dashboard)")),
-          ),
+          '/welcome': (context) => const WelcomeScreen(),
+          '/home': (context) => const HomeScreen(),
         },
       ),
     );

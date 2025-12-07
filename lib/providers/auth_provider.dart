@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/auth_service.dart';
+import '../utils/token_storage.dart';
 
 class AuthProvider with ChangeNotifier {
   // ----------------- STATE -----------------
@@ -7,18 +8,26 @@ class AuthProvider with ChangeNotifier {
   bool _isLoading = false;
   String? _errorMessage;
   
+  // Auth state
+  bool _isAuthenticated = false;
+  String? _token;
+  Map<String, dynamic>? _userData;
+  
   // Service
   final AuthService _authService = AuthService();
   
   // Controllers untuk Login
   // Note: Controller Register disimpan di UI (RegisterScreen)
-  final TextEditingController usernameController = TextEditingController(text: "IrgiFajriAbi");
+  final TextEditingController usernameController = TextEditingController();
   final TextEditingController passwordController = TextEditingController();
 
   // ----------------- GETTERS -----------------
   bool get isPasswordVisible => _isPasswordVisible;
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
+  bool get isAuthenticated => _isAuthenticated;
+  String? get token => _token;
+  Map<String, dynamic>? get userData => _userData;
 
   // ----------------- ACTIONS -----------------
 
@@ -34,34 +43,93 @@ class AuthProvider with ChangeNotifier {
     notifyListeners(); // Memberitahu UI untuk update
   }
 
-  // Fungsi Login (Simulasi)
+  // Fungsi Login (Real API Call)
   Future<void> login(BuildContext context) async {
     // 1. Validasi Input
     if (usernameController.text.isEmpty || passwordController.text.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Username dan Password tidak boleh kosong")),
-      );
+      _errorMessage = "Email/Username dan Password tidak boleh kosong";
+      notifyListeners();
       return;
     }
 
-    // 2. Set Loading True
+    // 2. Clear previous error
+    _errorMessage = null;
+
+    // 3. Set Loading True
     _isLoading = true;
     notifyListeners();
 
-    // 3. Simulasi delay request network (2 detik)
-    await Future.delayed(const Duration(seconds: 2));
+    // 4. Call API
+    final result = await _authService.login(
+      identifier: usernameController.text.trim(),
+      password: passwordController.text,
+    );
 
-    // 4. Set Loading False
+    // 5. Set Loading False
     _isLoading = false;
+
+    // 6. Handle result
+    if (result['success'] == true) {
+      // Success: Save token & user data
+      _token = result['token'];
+      _userData = result['user'];
+      _isAuthenticated = true;
+
+      // Save to local storage
+      if (_token != null) {
+        await TokenStorage.saveToken(_token!);
+      }
+      if (_userData != null) {
+        await TokenStorage.saveUserData(_userData!);
+      }
+
+      notifyListeners();
+
+      if (context.mounted) {
+        // Navigate to welcome screen
+        Navigator.pushReplacementNamed(context, '/welcome');
+      }
+    } else {
+      // Error
+      _errorMessage = result['message'];
+      notifyListeners();
+    }
+  }
+
+  // Fungsi Logout
+  Future<void> logout(BuildContext context) async {
+    // Clear state
+    _token = null;
+    _userData = null;
+    _isAuthenticated = false;
+    _errorMessage = null;
+
+    // Clear controllers
+    usernameController.clear();
+    passwordController.clear();
+
+    // Delete from local storage
+    await TokenStorage.clearAll();
+
     notifyListeners();
 
-    // 5. Login Sukses & Navigasi
-    print("Login Sukses: ${usernameController.text}");
-    
     if (context.mounted) {
-      // --- UPDATE PENTING DISINI ---
-      // Arahkan ke Welcome Screen, dan 'pushReplacement' agar user tidak bisa back ke Login
-      Navigator.pushReplacementNamed(context, '/welcome');
+      // Navigate to login
+      Navigator.pushReplacementNamed(context, '/login');
+    }
+  }
+
+  // Check auth status dari local storage
+  Future<void> checkAuthStatus() async {
+    // Check if token exists in local storage
+    final token = await TokenStorage.getToken();
+    final userData = await TokenStorage.getUserData();
+
+    if (token != null && userData != null) {
+      _token = token;
+      _userData = userData;
+      _isAuthenticated = true;
+      notifyListeners();
     }
   }
 
