@@ -28,16 +28,19 @@ class _HomeScreenState extends State<HomeScreen> {
       'title': 'Yam. limau',
       'subtitle': 'Nasi Daun Jeruk',
       'rating': 5,
+      'image': 'assets/images/mie_bowl.png', // <--- TAMBAHKAN BARIS INI
     },
     {
       'title': 'Yam. limau',
       'subtitle': 'Nasi Ayam Bakar',
       'rating': 4,
+      'image': 'assets/images/mie_bowl.png', // <--- TAMBAHKAN BARIS INI
     },
     {
       'title': 'Geprek Bensu',
       'subtitle': 'Paket Level 10',
       'rating': 5,
+      'image': 'assets/images/mie_bowl.png', // <--- TAMBAHKAN BARIS INI
     },
   ];
 
@@ -146,7 +149,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
-                          color: Color(0xFF14B8A6), // Teal color (Tailwind teal-500)
+                          color: Color.fromARGB(255, 40, 221, 106), // Teal color (Tailwind teal-500)
                         ),
                       ),
                       const SizedBox(height: 16),
@@ -189,7 +192,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
-                          color: Color(0xFF14B8A6), // Teal
+                          color: Color.fromARGB(255, 40, 221, 106), // Teal
                         ),
                       ),
                       const SizedBox(height: 16),
@@ -253,12 +256,12 @@ class _HomeScreenState extends State<HomeScreen> {
 
                 const SizedBox(height: 24),
 
-                // --- SECTION 3: BANNER EXPLORE ---
+                
+               // --- SECTION 3: BANNER EXPLORE (FINAL FIGMA VERSION) ---
                 Container(
                   margin: const EdgeInsets.symmetric(horizontal: 24),
-                  height: 220,
+                  height: 220, // Tinggi tetap 220 agar aman
                   decoration: BoxDecoration(
-                    color: const Color(0xFF1F2937), // Dark Gray (Tailwind gray-800)
                     borderRadius: BorderRadius.circular(24),
                     boxShadow: [
                       BoxShadow(
@@ -270,39 +273,52 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   child: Stack(
                     children: [
-                      // Background Image Overlay (Gradient)
+                      // 1. BACKGROUND IMAGE
+                      Container(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(24),
+                          image: const DecorationImage(
+                            // Pastikan file ini ada di assets
+                            image: AssetImage('assets/images/banner_bg.png'), 
+                            fit: BoxFit.cover, 
+                          ),
+                        ),
+                      ),
+
+                      // 2. GRADIENT OVERLAY (PENTING: Agar teks terbaca tapi gambar tetap kelihatan)
                       Container(
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(24),
                           gradient: LinearGradient(
-                            begin: Alignment.centerLeft,
-                            end: Alignment.centerRight,
+                            begin: Alignment.centerLeft, // Gelap dari Kiri
+                            end: Alignment.centerRight,  // Terang ke Kanan
                             colors: [
-                              Colors.grey[900]!,
-                              Colors.grey[800]!,
+                              Colors.black.withValues(alpha: 0.9), // Hitam pekat di belakang teks
+                              Colors.black.withValues(alpha: 0.6), // Agak transparan di tengah
+                              Colors.transparent, // Bening di kanan (biar gambar & apel kelihatan)
                             ],
+                            stops: const [0.0, 0.5, 1.0], // Mengatur titik gradasi
                           ),
                         ),
                       ),
 
-                      // Dekorasi Pojok Kanan Bawah (Orange Shape)
+                      // 3. LOGO APEL ORENS (POJOK KANAN BAWAH)
                       Positioned(
-                        bottom: 0,
-                        right: 0,
-                        child: Container(
-                          width: 150,
-                          height: 150,
-                          decoration: const BoxDecoration(
-                            color: Color(0xFFFF7449),
-                            borderRadius: BorderRadius.only(
-                              topLeft: Radius.circular(100),
-                              bottomRight: Radius.circular(24),
-                            ),
+                        bottom: -50, // Sedikit tenggelam ke bawah
+                        right: -18,  // Sedikit geser ke kanan
+                        child: Transform.rotate(
+                          angle: 0, // Miringkan sedikit
+                          child: Image.asset(
+                            'assets/images/apel_oranye.png', // Aset apel yang sama
+                            width: 150, // Ukuran Besar
+                            
+                            // MEWARNAI JADI ORANYE
+                            // Jika PNG aslinya sudah oranye, hapus baris 'color' & 'colorBlendMode' ini
                           ),
                         ),
                       ),
 
-                      // Konten Teks Banner
+                      // 4. KONTEN TEKS & TOMBOL
                       Padding(
                         padding: const EdgeInsets.all(24),
                         child: Column(
@@ -312,10 +328,49 @@ class _HomeScreenState extends State<HomeScreen> {
                             Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: const [
-                                Text("Temukan berbagai", style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
-                                Text("makanan", style: TextStyle(color: Color(0xFF2DD4BF), fontSize: 32, fontWeight: FontWeight.bold, height: 1.0)), // Teal-400
-                                Text("enak", style: TextStyle(color: Color(0xFF2DD4BF), fontSize: 32, fontWeight: FontWeight.bold, height: 1.0)),
-                                Text("di kampusmu!", style: TextStyle(color: Colors.white70, fontSize: 12, fontStyle: FontStyle.italic)),
+                                // Teks: Temukan berbagai (Putih & Italic)
+                                Text(
+                                  "Temukan berbagai", 
+                                  style: TextStyle(
+                                    color: Colors.white, 
+                                    fontSize: 18, 
+                                    fontStyle: FontStyle.italic, // Sesuai gambar
+                                    fontWeight: FontWeight.w300
+                                  )
+                                ),
+                                
+                                // Teks: makanan (Hijau Terang & Tebal)
+                                Text(
+                                  "makanan", 
+                                  style: TextStyle(
+                                    color: Color(0xFF2EFF7A), // Hijau Neon terang sesuai gambar
+                                    fontSize: 36, // Ukuran diperbesar
+                                    fontWeight: FontWeight.w900, // Sangat tebal
+                                    height: 1.0
+                                  )
+                                ),
+                                
+                                // Teks: enak (Hijau Terang & Tebal)
+                                Text(
+                                  "enak", 
+                                  style: TextStyle(
+                                    color: Color(0xFF2EFF7A), // Hijau Neon
+                                    fontSize: 36, 
+                                    fontWeight: FontWeight.w900, 
+                                    height: 1.0
+                                  )
+                                ),
+                                
+                                // Teks: di kampusmu! (Putih & Italic)
+                                Text(
+                                  "di kampusmu!", 
+                                  style: TextStyle(
+                                    color: Colors.white, 
+                                    fontSize: 14, 
+                                    fontStyle: FontStyle.italic,
+                                    fontWeight: FontWeight.w300
+                                  )
+                                ),
                               ],
                             ),
                             
@@ -323,12 +378,15 @@ class _HomeScreenState extends State<HomeScreen> {
                             ElevatedButton(
                               onPressed: () {},
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFFFF7449),
+                                backgroundColor: const Color(0xFFFF7449), // Oranye
                                 foregroundColor: Colors.white,
-                                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                               ),
-                              child: const Text("Eksplorasi sekarang", style: TextStyle(fontSize: 12)),
+                              child: const Text(
+                                "Eksplorasi sekarang", 
+                                style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)
+                              ),
                             ),
                           ],
                         ),
@@ -406,20 +464,24 @@ class _HomeScreenState extends State<HomeScreen> {
       child: Row(
         children: [
           // Gambar Makanan
-          Container(
-            width: 70,
-            height: 70,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              boxShadow: [
-                BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 5),
-              ],
-            ),
-            child: const Center(
-              child: Text("🍜", style: TextStyle(fontSize: 30)), // Placeholder Emoji
-            ),
+         Container(
+          width: 70,
+          height: 70,
+          // Tambahkan padding agar gambar tidak terlalu mepet pinggir (opsional)
+          padding: const EdgeInsets.all(10), 
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            boxShadow: [
+              BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 5),
+            ],
           ),
+          // Ganti Text emoji dengan Image.asset
+          child: Image.asset(
+            data['image'], // Mengambil path dari data subscriptions di atas
+            fit: BoxFit.contain,
+          ),
+        ),
           
           const SizedBox(width: 12),
           
