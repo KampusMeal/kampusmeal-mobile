@@ -144,7 +144,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               top: 0,
               left: 0,
               right: 0,
-              height: 80, // h-48 equivalent
+              height: 70, // h-48 equivalent
               child: ClipPath(
                 clipper: TopWaveClipper(),
                 child: Container(color: primaryOrange),
@@ -156,7 +156,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               bottom: 0,
               left: 0,
               right: 0,
-              height: 80, // h-64 equivalent
+              height: 70, // h-64 equivalent
               child: ClipPath(
                 clipper: BottomWaveClipper(),
                 child: Container(color: primaryOrange),

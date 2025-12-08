@@ -256,7 +256,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 // --- SECTION 3: BANNER EXPLORE ---
                 Container(
                   margin: const EdgeInsets.symmetric(horizontal: 24),
-                  height: 200,
+                  height: 220,
                   decoration: BoxDecoration(
                     color: const Color(0xFF1F2937), // Dark Gray (Tailwind gray-800)
                     borderRadius: BorderRadius.circular(24),
