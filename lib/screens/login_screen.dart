@@ -71,7 +71,7 @@ class _LoginScreenState extends State<LoginScreen> {
               top: 0,
               left: 0,
               right: 0,
-              height: 180,
+              height: 100,
               child: ClipPath(
                 clipper: TopWaveClipper(),
                 child: Container(color: primaryOrange),
@@ -83,7 +83,7 @@ class _LoginScreenState extends State<LoginScreen> {
               bottom: 0,
               left: 0,
               right: 0,
-              height: 180,
+              height: 100,
               child: ClipPath(
                 clipper: BottomWaveClipper(),
                 child: Container(color: primaryOrange),
