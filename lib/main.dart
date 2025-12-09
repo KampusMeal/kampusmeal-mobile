@@ -10,7 +10,11 @@ import 'screens/login_screen.dart';
 import 'screens/register_screen.dart';
 import 'screens/splash_screen.dart';
 import 'screens/welcome_screen.dart';
-
+import 'screens/explore_screen.dart';
+import 'screens/category_ayam_screen.dart';
+import 'screens/category_mie_screen.dart';
+import 'screens/category_pizza_screen.dart';
+import 'screens/category_sate_screen.dart';
 Future<void> main() async {
   // Load environment variables
   await dotenv.load(fileName: ".env");
@@ -55,6 +59,11 @@ class KampusMealApp extends StatelessWidget {
           '/register': (context) => const RegisterScreen(),
           '/welcome': (context) => const WelcomeScreen(),
           '/home': (context) => const HomeScreen(),
+          '/explore': (context) => const ExploreScreen(),
+          '/category/ayam': (context) => const CategoryAyamScreen(),
+          '/category/mie': (context) => const CategoryMieScreen(),
+          '/category/pizza': (context) => const CategoryPizzaScreen(),
+          '/category/sate': (context) => const CategorySateScreen(),
         },
       ),
     );

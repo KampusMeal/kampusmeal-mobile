@@ -1,0 +1,421 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../providers/auth_provider.dart';
+
+class ExploreScreen extends StatefulWidget {
+  const ExploreScreen({super.key});
+
+  @override
+  State<ExploreScreen> createState() => _ExploreScreenState();
+}
+
+class _ExploreScreenState extends State<ExploreScreen> {
+  int _selectedIndex = 1; // Default aktif di menu tengah (Explore)
+  int _selectedCategory = 0;
+  String _selectedFilter = 'sedang-hits';
+  final TextEditingController _searchController = TextEditingController();
+
+  // Data Kategori (Sama seperti Home)
+  final List<Map<String, dynamic>> categories = [
+    {'id': 1, 'name': 'Ayam', 'icon': '🍗', 'color': Colors.orange},
+    {'id': 2, 'name': 'Mie', 'icon': '🍜', 'color': Colors.yellow[700]},
+    {'id': 3, 'name': 'Pizza', 'icon': '🍕', 'color': Colors.red},
+    {'id': 4, 'name': 'Sate', 'icon': '🍢', 'color': Colors.brown},
+    {'id': 5, 'name': 'Lainnya', 'icon': '⋯', 'color': Colors.grey},
+  ];
+
+  // Data Dummy Restoran (Sesuai React)
+  final List<Map<String, dynamic>> restaurants = [
+    {
+      'id': 1,
+      'name': 'Yam.limau',
+      'subtitle': 'Aneka nasi',
+      'rating': 5,
+      'tags': ['Ayam', 'Nasi'],
+      'image': 'assets/images/ayam3.png',
+      
+      'featured': false,
+    },
+    {
+      'id': 2,
+      'name': 'Lazzuna Chicken',
+      'subtitle': 'Aneka ayam',
+      'rating': 5,
+      'tags': ['Ayam', 'Nasi', 'Mie'],
+      'image': 'assets/images/mie2.png',
+      
+      'featured': true, // Ada Badge Kuning
+    },
+    {
+      'id': 3,
+      'name': 'Royal Crispy',
+      'subtitle': 'Aneka ayam',
+      'rating': 5,
+      'tags': ['Ayam', 'Nasi'],
+      'image': 'assets/images/pizza1.png',
+      
+      'featured': false,
+    },
+    {
+      'id': 4,
+      'name': 'Skripy Chicken',
+      'subtitle': 'Aneka ayam',
+      'rating': 5,
+      'tags': ['Ayam', 'Nasi'],
+      'image': 'assets/images/sate3.png',
+      
+      'featured': false,
+    },
+    {
+      'id': 5,
+      'name': 'Mie Gacoan',
+      'subtitle': 'Aneka Mie',
+      'rating': 5,
+      'tags': ['Mie', 'Snack'],
+      'image': 'assets/images/ayam5.png',
+      
+      'featured': false,
+    },
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    // Ambil Nama User
+    final username = context.select<AuthProvider, String>((p) => p.usernameController.text);
+
+    return Scaffold(
+      backgroundColor: Colors.grey[50], // Background Abu Muda
+      body: Stack(
+        children: [
+          // -------------------------------------------------------
+          // 1. KONTEN UTAMA (SCROLLABLE)
+          // -------------------------------------------------------
+          SingleChildScrollView(
+            // Padding bawah besar agar tidak tertutup BottomNav
+            padding: const EdgeInsets.only(bottom: 100), 
+            child: Column(
+              children: [
+                // --- A. HEADER SECTION (ORANGE + SEARCH) ---
+                Stack(
+                  clipBehavior: Clip.none, // Agar Search Bar bisa "keluar" dari container
+                  children: [
+                    // Background Orange Melengkung
+                    Container(
+                      height: 150,
+                      padding: const EdgeInsets.only(top: 50, left: 24, right: 24),
+                      decoration: const BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [Color(0xFFFF7449), Color(0xFFFF7449), Color(0xFFFF7449)],
+                        ),
+                        borderRadius: BorderRadius.only(
+                          bottomLeft: Radius.circular(40),
+                          bottomRight: Radius.circular(40),
+                        ),
+                      ),
+                                            
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                "Halo, $username!",
+                                style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Colors.white),
+                              ),
+                              const Text(
+                                "Yuk pilih makananmu!",
+                                style: TextStyle(fontSize: 14, color: Colors.white70, fontStyle: FontStyle.italic),
+                              ),
+                            ],
+                          ),
+                          // Bell Notification
+                          Container(
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle, boxShadow: [BoxShadow(color: Colors.black12, blurRadius: 10)]),
+                            child: const Icon(Icons.notifications_none_rounded, color: Color(0xFFFF7449)),
+                          )
+                        ],
+                      ),
+                    ),
+
+                    
+
+                    // Search Bar Floating
+                    Positioned(
+                      bottom: -25, left: 24, right: 24,
+                      child: Container(
+                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(30), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 10, offset: const Offset(0, 5))]),
+                        child: TextField(
+                          controller: _searchController,
+                          decoration: const InputDecoration(
+                            hintText: "Cari makanan...",
+                            hintStyle: TextStyle(color: Colors.grey),
+                            prefixIcon: Icon(Icons.search, color: Colors.grey),
+                            border: InputBorder.none,
+                            contentPadding: EdgeInsets.symmetric(horizontal: 20, vertical: 15),
+                          ),
+                        ),
+                      ),
+                    ),
+
+       Positioned(
+                    top: 16,
+                    right: -10,
+                    child: Transform.rotate(
+                      angle: 0.1,
+                      child: Image.asset(
+                        'assets/images/apple_bg1.png',
+                        width: 320,
+                        color: Colors.white.withValues(alpha: 0.99),
+                        colorBlendMode: BlendMode.srcIn,
+                      ),
+                    ),
+                  )
+
+                  ],
+                ),
+
+
+                const SizedBox(height: 40), // Spasi karena ada Search Bar melayang
+
+                // --- B. CATEGORIES ---
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: categories.map((cat) {
+                      bool isSelected = _selectedCategory == cat['id'];
+                      return GestureDetector(
+                        onTap: () {
+                          if (cat['id'] == 1) {
+                             Navigator.pushReplacementNamed(context, '/category/ayam');
+                           } else if (cat['id'] == 2) {
+                             Navigator.pushReplacementNamed(context, '/category/mie');
+                           } else if (cat['id'] == 3) {
+                             Navigator.pushReplacementNamed(context, '/category/pizza');
+                           } else if (cat['id'] == 4) {
+                             Navigator.pushReplacementNamed(context, '/category/sate');
+                           } else if (cat['id'] == 5) {
+                             // --- LOGIKA BARU: TOMBOL LAINNYA KE EXPLORE ---
+                             Navigator.pushReplacementNamed(context, '/explore');
+                           }
+                           
+                           else {
+                            // Kategori lain cuma ganti tampilan aktif
+                            setState(() => _selectedCategory = cat['id']);
+                          }
+                        },
+                        child: Column(
+                          children: [
+                            AnimatedContainer(
+                              duration: const Duration(milliseconds: 200),
+                              width: isSelected ? 55 : 50,
+                              height: isSelected ? 55 : 50,
+                              decoration: BoxDecoration(
+                                color: cat['color'],
+                                shape: BoxShape.circle,
+                                border: isSelected ? Border.all(color: Colors.orange[100]!, width: 4) : null,
+                                boxShadow: [BoxShadow(color: (cat['color'] as Color).withValues(alpha: 0.4), blurRadius: 8)],
+                              ),
+                              child: Center(child: Text(cat['icon'], style: const TextStyle(fontSize: 24))),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              cat['name'],
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                                color: isSelected ? const Color(0xFFFF7449) : Colors.grey[600],
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ),
+
+                const SizedBox(height: 24),
+
+                // --- C. FILTER BUTTONS ---
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  child: Row(
+                    children: [
+                      _buildFilterChip("Sedang hits!", 'sedang-hits'),
+                      const SizedBox(width: 12),
+                      _buildFilterChip("Yang manis-manis", 'yang-manis'),
+                    ],
+                  ),
+                ),
+
+                const SizedBox(height: 20),
+
+                // --- D. RESTAURANT LIST ---
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  child: Column(
+                    children: restaurants.map((resto) => _buildRestaurantCard(resto)).toList(),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // -------------------------------------------------------
+          // 2. BOTTOM NAVIGATION BAR
+          // -------------------------------------------------------
+          Positioned(
+            bottom: 0, left: 0, right: 0,
+            child: Container(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+                boxShadow: [BoxShadow(color: Colors.black12, blurRadius: 20, offset: Offset(0, -5))],
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceAround,
+                children: [
+                  // Home (Inactive)
+                  IconButton(
+                    onPressed: () {
+                      // Navigasi Balik ke Home
+                      Navigator.pushReplacementNamed(context, '/home');
+                    },
+                    icon: const Icon(Icons.home_rounded, size: 30, color: Colors.grey),
+                  ),
+                  // Explore (Active - Orange)
+                  IconButton(
+                    onPressed: () {setState(() => _selectedIndex = 1);
+                      // Pindah ke Explore
+                      Navigator.pushReplacementNamed(context, '/explore');}, // Sudah di sini
+                    icon: const Icon(Icons.grid_view_rounded, size: 30, color: Color(0xFFFF7449)),
+                  ),
+                  // Profile (Inactive)
+                  IconButton(
+                    onPressed: () {},
+                    icon: const Icon(Icons.person_rounded, size: 30, color: Colors.grey),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // Widget Helper: Filter Chip
+  Widget _buildFilterChip(String label, String value) {
+    bool isActive = _selectedFilter == value;
+    return GestureDetector(
+      onTap: () => setState(() => _selectedFilter = value),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+        decoration: BoxDecoration(
+          color: isActive ? const Color(0xFF14B8A6) : Colors.white, // Teal active
+          borderRadius: BorderRadius.circular(30),
+          border: Border.all(color: isActive ? Colors.transparent : const Color(0xFF14B8A6)),
+          boxShadow: isActive ? [const BoxShadow(color: Colors.black12, blurRadius: 5)] : [],
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            color: isActive ? Colors.white : const Color(0xFF14B8A6),
+            fontWeight: FontWeight.bold,
+            fontSize: 14,
+          ),
+        ),
+      ),
+    );
+  }
+
+  // Widget Helper: Restaurant Card
+  Widget _buildRestaurantCard(Map<String, dynamic> data) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 10, offset: const Offset(0, 4))],
+      ),
+      child: Row(
+        children: [
+          // Info Restoran
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(data['name'], style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                Text(data['subtitle'], style: const TextStyle(fontSize: 14, color: Colors.grey, fontStyle: FontStyle.italic)),
+                const SizedBox(height: 8),
+                // Stars
+                Row(
+                  children: List.generate(5, (i) => Icon(Icons.star, size: 16, color: i < data['rating'] ? Colors.orange : Colors.grey[300])),
+                ),
+                const SizedBox(height: 8),
+                // Tags
+                Wrap(
+                  spacing: 8,
+                  children: (data['tags'] as List).map<Widget>((tag) {
+                    return Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(color: const Color(0xFF14B8A6), borderRadius: BorderRadius.circular(12)),
+                      child: Text(tag, style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)),
+                    );
+                  }).toList(),
+                ),
+              ],
+            ),
+          ),
+          
+          // Gambar Restoran (Kotak Kanan)
+          Stack(
+            clipBehavior: Clip.none,
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(16), // Membuat sudut gambar melengkung
+                child: Image.asset(
+                  data['image'], // Mengambil path dari data yang sudah diubah di Langkah 2
+                  width: 100,
+                  height: 100,
+                  fit: BoxFit.cover, // Agar gambar memenuhi kotak 100x100 tanpa gepeng
+                ),
+              ),
+              
+              // Featured Badge (Stiker Kuning Miring)
+              if (data['featured'] == true)
+                Positioned(
+                  top: -5, right: -5,
+                  child: Transform.rotate(
+                    angle: 0.2, // Miring sekitar 12 derajat
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: Colors.yellow[400],
+                        borderRadius: BorderRadius.circular(8),
+                        boxShadow: [const BoxShadow(color: Colors.black26, blurRadius: 4)],
+                      ),
+                      child: Column(
+                        children: const [
+                          Text("101", style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.red)),
+                          Text("SPY", style: TextStyle(fontSize: 8, fontWeight: FontWeight.bold, color: Colors.red)),
+                        ],
+                      ),
+                    ),
+                  ),
+                )
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}

@@ -20,7 +20,7 @@ class _SplashScreenState extends State<SplashScreen> {
 
   Future<void> _checkAuthAndNavigate() async {
     // Wait for splash animation (2 detik)
-    await Future.delayed(const Duration(seconds: 2));
+    await Future.delayed(const Duration(seconds: 3));
     
     if (!mounted) return;
     
@@ -55,12 +55,12 @@ class _SplashScreenState extends State<SplashScreen> {
           // ---------------------------------------------
           Positioned(
             right: -50,  
-            bottom: -100, 
+            bottom: -90, 
             child: Transform.rotate(
               angle: -0.1, 
               child: Image.asset(
                 'assets/images/apple_bg.png', 
-                width: 620, 
+                width: 476, 
                 color: Colors.white.withValues(alpha: 0.8), 
                 colorBlendMode: BlendMode.srcIn, 
               ),
@@ -71,7 +71,7 @@ class _SplashScreenState extends State<SplashScreen> {
           // 2. DEKORASI GELOMBANG PUTIH BAWAH
           // ---------------------------------------------
           Positioned(
-            top: 0, left: 0, right: 0, height: 200,
+            top: 0, left: 0, right: 0, height: 150,
             child: ClipPath(
               clipper: TopWhiteClipper(),
               child: Container(color: Colors.white),
@@ -79,7 +79,7 @@ class _SplashScreenState extends State<SplashScreen> {
           ),
 
           Positioned(
-            bottom: 0, left: 0, right: 0, height: 200,
+            bottom: 0, left: 0, right: 0, height: 150,
             child: ClipPath(
               clipper: BottomWhiteClipper(),
               child: Container(color: Colors.white),

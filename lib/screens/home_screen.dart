@@ -204,10 +204,20 @@ class _HomeScreenState extends State<HomeScreen> {
                           bool isSelected = _selectedCategory == cat['id'];
                           return GestureDetector(
                             onTap: () {
-                              setState(() {
-                                _selectedCategory = cat['id'];
-                              });
-                            },
+                          // --- LOGIKA NAVIGASI SEMUA KATEGORI ---
+                          if (cat['id'] == 1) {
+                            Navigator.pushNamed(context, '/category/ayam');
+                          } else if (cat['id'] == 2) {
+                            Navigator.pushNamed(context, '/category/mie');
+                          } else if (cat['id'] == 3) {
+                            Navigator.pushNamed(context, '/category/pizza');
+                          } else if (cat['id'] == 4) {
+                            Navigator.pushNamed(context, '/category/sate');
+                          } else if (cat['id'] == 5) {
+                            // Tombol "Lainnya" mengarah ke Explore
+                            Navigator.pushReplacementNamed(context, '/explore'); 
+                          }
+                        },
                             child: AnimatedScale(
                               scale: isSelected ? 1.1 : 1.0,
                               duration: const Duration(milliseconds: 200),
@@ -376,7 +386,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             
                             // Tombol Eksplorasi
                             ElevatedButton(
-                              onPressed: () {},
+                              onPressed: () {Navigator.pushNamed(context, '/explore');},
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: const Color(0xFFFF7449), // Oranye
                                 foregroundColor: Colors.white,
@@ -430,13 +440,17 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   // Menu / Grid
                   IconButton(
-                    onPressed: () => setState(() => _selectedIndex = 1),
+                    onPressed: () {
+                    setState(() => _selectedIndex = 1);
+                   // Pindah ke Explore
+                  Navigator.pushReplacementNamed(context, '/explore'); 
+                 },
                     icon: Icon(Icons.grid_view_rounded, 
                       size: 30, 
                       color: _selectedIndex == 1 ? const Color(0xFFFF7449) : Colors.grey[400]),
                   ),
                   // User
-                  IconButton(
+                  IconButton( 
                     onPressed: () => setState(() => _selectedIndex = 2),
                     icon: Icon(Icons.person_rounded, 
                       size: 30, 
