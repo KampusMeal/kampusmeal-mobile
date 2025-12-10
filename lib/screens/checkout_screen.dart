@@ -325,7 +325,11 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                 width: double.infinity,
                                 child: ElevatedButton(
                                   onPressed: () {
-                                    Navigator.pushNamed(context, '/payment');
+                                    Navigator.pushNamed(
+                                      context,
+                                      '/payment',
+                                      arguments: {'deliveryMethod': _deliveryMethod},
+                                    );
                                   },
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor: const Color(0xFFFF7449),
