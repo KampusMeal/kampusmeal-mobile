@@ -1,30 +1,44 @@
 import 'dart:convert';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 /// Utility class untuk menyimpan dan mengambil token & user data
-/// menggunakan SharedPreferences (local storage)
+/// menggunakan FlutterSecureStorage (SECURE - Encrypted storage)
+/// 
+/// PENTING: Jangan gunakan SharedPreferences untuk token karena tidak aman!
+/// FlutterSecureStorage menggunakan:
+/// - iOS: Keychain
+/// - Android: EncryptedSharedPreferences
+/// - Web: Web Cryptography API
 class TokenStorage {
+  // Secure Storage Instance
+  static const _storage = FlutterSecureStorage(
+    aOptions: AndroidOptions(
+      encryptedSharedPreferences: true,
+    ),
+  );
+
   // Keys untuk storage
   static const String _tokenKey = 'auth_token';
   static const String _userDataKey = 'user_data';
+  static const String _userIdKey = 'user_id';
+  static const String _userRoleKey = 'user_role';
 
-  /// Simpan token JWT ke local storage
+  // ==================== TOKEN ====================
+
+  /// Simpan token JWT ke secure storage
   static Future<void> saveToken(String token) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_tokenKey, token);
+    await _storage.write(key: _tokenKey, value: token);
   }
 
-  /// Ambil token dari local storage
+  /// Ambil token dari secure storage
   /// Returns null jika token tidak ada
   static Future<String?> getToken() async {
-    final prefs = await SharedPreferences.getInstance();
-    return prefs.getString(_tokenKey);
+    return await _storage.read(key: _tokenKey);
   }
 
-  /// Hapus token dari local storage
+  /// Hapus token dari secure storage
   static Future<void> deleteToken() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_tokenKey);
+    await _storage.delete(key: _tokenKey);
   }
 
   /// Check apakah token exists
@@ -33,18 +47,26 @@ class TokenStorage {
     return token != null && token.isNotEmpty;
   }
 
-  /// Simpan user data ke local storage
+  // ==================== USER DATA ====================
+
+  /// Simpan user data ke secure storage
   static Future<void> saveUserData(Map<String, dynamic> userData) async {
-    final prefs = await SharedPreferences.getInstance();
     final userDataJson = jsonEncode(userData);
-    await prefs.setString(_userDataKey, userDataJson);
+    await _storage.write(key: _userDataKey, value: userDataJson);
+    
+    // Save individual fields untuk quick access
+    if (userData['uid'] != null) {
+      await _storage.write(key: _userIdKey, value: userData['uid'].toString());
+    }
+    if (userData['role'] != null) {
+      await _storage.write(key: _userRoleKey, value: userData['role'].toString());
+    }
   }
 
-  /// Ambil user data dari local storage
+  /// Ambil user data dari secure storage
   /// Returns null jika data tidak ada
   static Future<Map<String, dynamic>?> getUserData() async {
-    final prefs = await SharedPreferences.getInstance();
-    final userDataJson = prefs.getString(_userDataKey);
+    final userDataJson = await _storage.read(key: _userDataKey);
     
     if (userDataJson == null) return null;
     
@@ -56,16 +78,35 @@ class TokenStorage {
     }
   }
 
-  /// Hapus user data dari local storage
-  static Future<void> deleteUserData() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_userDataKey);
+  /// Get user ID dari storage
+  static Future<String?> getUserId() async {
+    return await _storage.read(key: _userIdKey);
   }
+
+  /// Get user role dari storage
+  static Future<String?> getUserRole() async {
+    return await _storage.read(key: _userRoleKey);
+  }
+
+  /// Hapus user data dari secure storage
+  static Future<void> deleteUserData() async {
+    await _storage.delete(key: _userDataKey);
+    await _storage.delete(key: _userIdKey);
+    await _storage.delete(key: _userRoleKey);
+  }
+
+  // ==================== CLEAR ALL ====================
 
   /// Clear semua data (token + user data)
   /// Digunakan saat logout
   static Future<void> clearAll() async {
-    await deleteToken();
-    await deleteUserData();
+    await _storage.deleteAll();
+  }
+
+  // ==================== CHECK AUTH ====================
+
+  /// Check apakah user authenticated (ada token)
+  static Future<bool> isAuthenticated() async {
+    return await hasToken();
   }
 }
