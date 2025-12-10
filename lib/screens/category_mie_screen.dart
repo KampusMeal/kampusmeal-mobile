@@ -300,51 +300,97 @@ class _CategoryMieScreenState extends State<CategoryMieScreen> {
   }
 
   Widget _buildRestaurantCard(Map<String, dynamic> data) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 10, offset: const Offset(0, 4))]),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+    // 1. Bungkus Container dengan GestureDetector agar bisa diklik
+    return GestureDetector(
+      onTap: () {
+        // Navigasi ke halaman detail menu
+        Navigator.pushNamed(context, '/restaurant/detail');
+      },
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 16),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.05), 
+              blurRadius: 10, 
+              offset: const Offset(0, 4)
+            )
+          ],
+        ),
+        child: Row(
+          children: [
+            // Info Restoran (Kiri)
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(data['name'], style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                  Text(data['subtitle'], style: const TextStyle(fontSize: 14, color: Colors.grey, fontStyle: FontStyle.italic)),
+                  const SizedBox(height: 8),
+                  // Stars
+                  Row(
+                    children: List.generate(5, (i) => Icon(Icons.star, size: 16, color: i < data['rating'] ? Colors.orange : Colors.grey[300])),
+                  ),
+                  const SizedBox(height: 8),
+                  // Tags
+                  Wrap(
+                    spacing: 8,
+                    children: (data['tags'] as List).map<Widget>((tag) {
+                      return Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(color: const Color(0xFF14B8A6), borderRadius: BorderRadius.circular(12)),
+                        child: Text(tag, style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)),
+                      );
+                    }).toList(),
+                  ),
+                ],
+              ),
+            ),
+            
+            // Gambar Restoran (Kanan)
+            Stack(
+              clipBehavior: Clip.none,
               children: [
-                Text(data['name'], style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                Text(data['subtitle'], style: const TextStyle(fontSize: 14, color: Colors.grey)),
-                const SizedBox(height: 8),
-                Row(children: List.generate(5, (i) => Icon(Icons.star, size: 16, color: i < data['rating'] ? Colors.orange : Colors.grey[300]))),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  children: (data['tags'] as List).map<Widget>((tag) {
-                    return Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(color: const Color(0xFF14B8A6), borderRadius: BorderRadius.circular(12)),
-                      child: Text(tag, style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)),
-                    );
-                  }).toList(),
+                // Gambar PNG dengan ClipRRect
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(16),
+                  child: Image.asset(
+                    data['image'], // Pastikan data di atas sudah path ke assets/images/...
+                    width: 100,
+                    height: 100,
+                    fit: BoxFit.cover,
+                  ),
                 ),
+                
+                // Badge Featured (Stiker Kuning)
+                if (data['featured'] == true)
+                  Positioned(
+                    top: -5, right: -5,
+                    child: Transform.rotate(
+                      angle: 0.2,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: Colors.yellow[400],
+                          borderRadius: BorderRadius.circular(8),
+                          boxShadow: [const BoxShadow(color: Colors.black26, blurRadius: 4)],
+                        ),
+                        child: Column(
+                          children: const [
+                            Text("101", style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.red)),
+                            Text("SPY", style: TextStyle(fontSize: 8, fontWeight: FontWeight.bold, color: Colors.red)),
+                          ],
+                        ),
+                      ),
+                    ),
+                  )
               ],
             ),
-          ),
-          Stack(
-            clipBehavior: Clip.none,
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(16), // Membuat sudut gambar melengkung
-                child: Image.asset(
-                  data['image'], // Mengambil path dari data yang sudah diubah di Langkah 2
-                  width: 100,
-                  height: 100,
-                  fit: BoxFit.cover, // Agar gambar memenuhi kotak 100x100 tanpa gepeng
-                ),
-              ),
-              if (data['featured'] == true)
-                Positioned(top: -5, right: -5, child: Transform.rotate(angle: 0.2, child: Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4), decoration: BoxDecoration(color: Colors.yellow[400], borderRadius: BorderRadius.circular(8), boxShadow: [const BoxShadow(color: Colors.black26, blurRadius: 4)]), child: Column(children: const [Text("101", style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.red)), Text("SPY", style: TextStyle(fontSize: 8, fontWeight: FontWeight.bold, color: Colors.red))]))))
-            ],
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
