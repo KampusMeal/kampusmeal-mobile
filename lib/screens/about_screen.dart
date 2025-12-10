@@ -87,21 +87,12 @@ class AboutScreen extends StatelessWidget {
                           child: Column(
                             children: [
                               // Logo Area
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  const Icon(Icons.restaurant_menu, size: 50, color: Color(0xFFFF7449)),
-                                  const SizedBox(width: 8),
-                                  Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: const [
-                                      Text("Kampus", style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Color(0xFFFF7449), height: 1)),
-                                      Text("Meal", style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Color(0xFFFF7449), height: 1)),
-                                    ],
-                                  ),
-                                  const SizedBox(width: 8),
-                                  const Icon(Icons.lunch_dining, size: 50, color: Color(0xFFFF7449)),
-                                ],
+                              Center(
+                                child: Image.asset(
+                                  'assets/images/logo_oranye.png', // <--- Ganti dengan nama file logo Anda
+                                  height: 80, // Sesuaikan ukuran tinggi logo
+                                  fit: BoxFit.contain,
+                                ),
                               ),
                               const SizedBox(height: 24),
                               
@@ -153,7 +144,7 @@ class AboutScreen extends StatelessWidget {
                                         Container(
                                           width: 36, height: 36,
                                           decoration: const BoxDecoration(
-                                            gradient: LinearGradient(colors: [Colors.purple, Colors.pink]),
+                                            gradient: LinearGradient(colors: [Color.fromARGB(255, 225, 99, 27), Color.fromARGB(255, 229, 92, 42)]),
                                             shape: BoxShape.circle,
                                           ),
                                           child: const Center(child: Text("AIF", style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold))),
