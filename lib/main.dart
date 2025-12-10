@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 // Import file-file yang sudah kita buat (sesuaikan nama project Anda jika perlu)
 // Jika error, pastikan path import-nya benar
 import 'providers/auth_provider.dart';
+import 'providers/cart_provider.dart';
 import 'screens/home_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/register_screen.dart';
@@ -37,7 +38,10 @@ class KampusMealApp extends StatelessWidget {
     // 1. MultiProvider: Syarat Wajib State Management [Requirements: Poin 19, 20]
     // Kita bungkus seluruh aplikasi agar AuthProvider bisa diakses dari mana saja.
     return MultiProvider(
-      providers: [ChangeNotifierProvider(create: (_) => AuthProvider())],
+      providers: [
+        ChangeNotifierProvider(create: (_) => AuthProvider()),
+        ChangeNotifierProvider(create: (_) => CartProvider()),
+      ],
       child: MaterialApp(
         title: 'Kampus Meal',
         debugShowCheckedModeBanner:

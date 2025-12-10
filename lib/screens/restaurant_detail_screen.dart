@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
+import '../providers/cart_provider.dart';
 import '../services/stall_service.dart';
 import '../models/stall_detail.dart';
 import '../utils/token_manager.dart';
@@ -13,8 +14,6 @@ class RestaurantDetailScreen extends StatefulWidget {
 }
 
 class _RestaurantDetailScreenState extends State<RestaurantDetailScreen> {
-  int _cartItems = 0;
-  
   // API Service
   final StallService _stallService = StallService();
   
@@ -30,6 +29,8 @@ class _RestaurantDetailScreenState extends State<RestaurantDetailScreen> {
     final stallId = ModalRoute.of(context)?.settings.arguments as String?;
     if (stallId != null && _stallDetail == null && !_isLoading) {
       _loadStallDetail(stallId);
+      // Load cart data
+      context.read<CartProvider>().loadCart();
     }
   }
 
@@ -106,10 +107,30 @@ class _RestaurantDetailScreenState extends State<RestaurantDetailScreen> {
     }
   }
 
-  void _addToCart() {
-    setState(() {
-      _cartItems++;
-    });
+  Future<void> _addToCart(String menuItemId) async {
+    try {
+      await context.read<CartProvider>().addItem(menuItemId: menuItemId);
+      
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Item berhasil ditambahkan ke cart'),
+            backgroundColor: Colors.green,
+            duration: Duration(seconds: 2),
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(e.toString().replaceAll('Exception: ', '')),
+            backgroundColor: Colors.red,
+            duration: const Duration(seconds: 3),
+          ),
+        );
+      }
+    }
   }
 
   @override
@@ -296,59 +317,65 @@ class _RestaurantDetailScreenState extends State<RestaurantDetailScreen> {
             ),
 
             // --- C. FLOATING CART BUTTON (Fixed Position) ---
-            if (_cartItems > 0)
-              Positioned(
-                right: 24,
-                bottom: 20,
-                child: GestureDetector(
-                  onTap: () {
-                    Navigator.pushNamed(context, '/checkout');
-                  },
-                  child: Container(
-                    width: 64,
-                    height: 64,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFF7449),
-                      shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(
-                          color: const Color(0xFFFF7449).withValues(alpha: 0.4),
-                          blurRadius: 10,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    child: Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        const Icon(Icons.shopping_cart, color: Colors.white, size: 28),
-                        Positioned(
-                          top: 8,
-                          right: 8,
-                          child: Container(
-                            width: 20,
-                            height: 20,
-                            decoration: const BoxDecoration(
-                              color: Colors.red,
-                              shape: BoxShape.circle,
-                            ),
-                            child: Center(
-                              child: Text(
-                                "$_cartItems",
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.bold,
+            Consumer<CartProvider>(
+              builder: (context, cartProvider, child) {
+                final totalItems = cartProvider.totalItems;
+                if (totalItems == 0) return const SizedBox.shrink();
+                
+                return Positioned(
+                  right: 24,
+                  bottom: 20,
+                  child: GestureDetector(
+                    onTap: () {
+                      Navigator.pushNamed(context, '/checkout');
+                    },
+                    child: Container(
+                      width: 64,
+                      height: 64,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFF7449),
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(0xFFFF7449).withValues(alpha: 0.4),
+                            blurRadius: 10,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          const Icon(Icons.shopping_cart, color: Colors.white, size: 28),
+                          Positioned(
+                            top: 8,
+                            right: 8,
+                            child: Container(
+                              width: 20,
+                              height: 20,
+                              decoration: const BoxDecoration(
+                                color: Colors.red,
+                                shape: BoxShape.circle,
+                              ),
+                              child: Center(
+                                child: Text(
+                                  "$totalItems",
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.bold,
+                                  ),
                                 ),
                               ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
-                ),
-              ),
+                );
+              },
+            ),
           ],
         ),
       ),
@@ -478,7 +505,7 @@ class _RestaurantDetailScreenState extends State<RestaurantDetailScreen> {
                       Positioned(
                         bottom: 0, right: 0,
                         child: GestureDetector(
-                          onTap: _addToCart,
+                          onTap: () => _addToCart(item.id),
                           child: Container(
                             width: 36, height: 36,
                             decoration: const BoxDecoration(
