@@ -235,30 +235,105 @@ class _ProfileScreenState extends State<ProfileScreen> {
       children: [
         Container(
           padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24), boxShadow: [BoxShadow(color: Colors.black12, blurRadius: 10, offset: const Offset(0, 5))]),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(24),
+            boxShadow: [BoxShadow(color: Colors.black12, blurRadius: 10, offset: const Offset(0, 5))],
+          ),
+          child: Column(
             children: [
               Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  _buildProfileImage(), // Panggil Helper Foto
-                  const SizedBox(width: 16),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  Row(
                     children: [
-                      Text(_nameController.text, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                      Text(_emailController.text, style: const TextStyle(fontSize: 12, color: Colors.grey)),
+                      _buildProfileImage(),
+                      const SizedBox(width: 16),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _nameController.text,
+                            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                          ),
+                          Text(
+                            _emailController.text,
+                            style: const TextStyle(fontSize: 12, color: Colors.grey),
+                          ),
+                        ],
+                      ),
                     ],
+                  ),
+                  GestureDetector(
+                    onTap: _navigateToEditProfile,
+                    child: Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: Colors.grey[100],
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(Icons.edit, size: 20, color: Colors.black54),
+                    ),
                   ),
                 ],
               ),
-              GestureDetector(
-                onTap: _navigateToEditProfile,
-                child: Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(color: Colors.grey[100], shape: BoxShape.circle),
-                  child: const Icon(Icons.edit, size: 20, color: Colors.black54),
-                ),
+              // Display address if available
+              Consumer<AuthProvider>(
+                builder: (context, authProvider, child) {
+                  final namaAlamat = authProvider.userData?['namaAlamat'] as String?;
+                  final detilAlamat = authProvider.userData?['detilAlamat'] as String?;
+
+                  if (namaAlamat != null && detilAlamat != null) {
+                    return Column(
+                      children: [
+                        const Divider(height: 24, thickness: 1),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(
+                                color: Colors.orange[50],
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: const Icon(
+                                Icons.location_on,
+                                color: Color(0xFFFF7449),
+                                size: 20,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    namaAlamat,
+                                    style: const TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    detilAlamat,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: Colors.grey[600],
+                                    ),
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    );
+                  }
+                  return const SizedBox.shrink();
+                },
               ),
             ],
           ),
@@ -277,10 +352,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
 ),
               const Divider(height: 2, color: Colors.grey, indent: 20, endIndent: 20),
               _buildMenuItem(
-  Icons.map_outlined, 
-  "Alamat", 
-  onTap: () => Navigator.pushNamed(context, '/address'), // <--- Tambahkan navigasi ini
-),
+                Icons.map_outlined,
+                "Alamat",
+                onTap: () async {
+                  final result = await Navigator.pushNamed(context, '/profile/edit-address');
+                  if (result == true && mounted) {
+                    _loadProfile();
+                  }
+                },
+              ),
 const Divider(height: 1, color: Colors.grey, indent: 20, endIndent: 20),
               _buildMenuItem(
                 Icons.info_outline, 

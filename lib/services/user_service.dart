@@ -27,6 +27,36 @@ class UserService {
     }
   }
 
+  /// Update user address
+  Future<UserModel> updateAddress({
+    required String namaAlamat,
+    required String detilAlamat,
+  }) async {
+    try {
+      final response = await _apiClient.dio.patch(
+        '/auth/address',
+        data: {
+          'namaAlamat': namaAlamat,
+          'detilAlamat': detilAlamat,
+        },
+      );
+
+      if (response.statusCode == 200) {
+        final updateResponse = UpdateProfileResponse.fromJson(
+          response.data as Map<String, dynamic>,
+        );
+        if (updateResponse.data != null) {
+          return updateResponse.data!;
+        }
+        throw Exception('Data user tidak ditemukan');
+      } else {
+        throw Exception('Gagal memperbarui alamat');
+      }
+    } on DioException catch (e) {
+      throw _handleDioError(e);
+    }
+  }
+
   /// Update user profile
   /// All parameters are optional, but at least one must be provided
   Future<UserModel> updateProfile({
