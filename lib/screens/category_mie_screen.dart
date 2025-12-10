@@ -270,7 +270,7 @@ class _CategoryMieScreenState extends State<CategoryMieScreen> {
                   
                   // Tombol Profile
                   IconButton(
-                    onPressed: () {},
+                    onPressed: () => Navigator.pushReplacementNamed(context, '/profile'),
                     icon: const Icon(Icons.person_rounded, size: 30, color: Colors.grey),
                   ),
                 ],

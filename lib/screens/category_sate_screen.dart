@@ -232,7 +232,8 @@ class _CategorySateScreenState extends State<CategorySateScreen> {
                 children: [
                   IconButton(onPressed: () => Navigator.pushReplacementNamed(context, '/home'), icon: const Icon(Icons.home_rounded, size: 30, color: Colors.grey)),
                   IconButton(onPressed: () {}, icon: const Icon(Icons.grid_view_rounded, size: 30, color: Color(0xFFFF7449))),
-                  IconButton(onPressed: () {}, icon: const Icon(Icons.person_rounded, size: 30, color: Colors.grey)),
+                  IconButton(onPressed: () => Navigator.pushReplacementNamed(context, '/profile'),
+                    icon: const Icon(Icons.person_rounded, size: 30, color: Colors.grey),),
                 ],
               ),
             ),

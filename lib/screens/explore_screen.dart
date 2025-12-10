@@ -133,7 +133,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                             ],
                           ),
                           // Bell Notification
-                          Container(
+                           Container(
                             padding: const EdgeInsets.all(10),
                             decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle, boxShadow: [BoxShadow(color: Colors.black12, blurRadius: 10)]),
                             child: const Icon(Icons.notifications_none_rounded, color: Color(0xFFFF7449)),
@@ -162,7 +162,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                       ),
                     ),
 
-       Positioned(
+        Positioned(
                     top: 16,
                     right: -10,
                     child: Transform.rotate(
@@ -299,7 +299,8 @@ class _ExploreScreenState extends State<ExploreScreen> {
                   ),
                   // Profile (Inactive)
                   IconButton(
-                    onPressed: () {},
+                    onPressed: () {setState(() => _selectedIndex = 2);
+                      Navigator.pushNamed(context, '/profile');},
                     icon: const Icon(Icons.person_rounded, size: 30, color: Colors.grey),
                   ),
                 ],
