@@ -15,7 +15,7 @@ class ExploreScreen extends StatefulWidget {
 
 class _ExploreScreenState extends State<ExploreScreen> {
   int _selectedIndex = 1;
-  int _selectedCategory = 0;
+  int _selectedCategory = 5; // Default: Lainnya (show all)
   String _selectedFilter = 'sedang-hits';
   final TextEditingController _searchController = TextEditingController();
   
@@ -31,11 +31,11 @@ class _ExploreScreenState extends State<ExploreScreen> {
 
   // Data Kategori (Sama seperti Home)
   final List<Map<String, dynamic>> categories = [
-    {'id': 1, 'name': 'Ayam', 'icon': '🍗', 'color': Colors.orange},
-    {'id': 2, 'name': 'Mie', 'icon': '🍜', 'color': Colors.yellow[700]},
-    {'id': 3, 'name': 'Pizza', 'icon': '🍕', 'color': Colors.red},
-    {'id': 4, 'name': 'Sate', 'icon': '🍢', 'color': Colors.brown},
-    {'id': 5, 'name': 'Lainnya', 'icon': '⋯', 'color': Colors.grey},
+    {'id': 1, 'name': 'Ayam', 'icon': '🍗', 'color': Colors.orange, 'foodType': 'Ayam'},
+    {'id': 2, 'name': 'Mie', 'icon': '🍜', 'color': Colors.yellow[700], 'foodType': 'Mie'},
+    {'id': 3, 'name': 'Pizza', 'icon': '🍕', 'color': Colors.red, 'foodType': 'Pizza'},
+    {'id': 4, 'name': 'Sate', 'icon': '🍢', 'color': Colors.brown, 'foodType': 'Sate'},
+    {'id': 5, 'name': 'Lainnya', 'icon': '⋯', 'color': Colors.grey, 'foodType': null}, // null = get all
   ];
 
   @override
@@ -99,12 +99,21 @@ class _ExploreScreenState extends State<ExploreScreen> {
     });
 
     try {
+      // Get foodType dari kategori yang dipilih
+      String? selectedFoodType;
+      final selectedCat = categories.firstWhere(
+        (cat) => cat['id'] == _selectedCategory,
+        orElse: () => categories.last,
+      );
+      selectedFoodType = selectedCat['foodType'] as String?;
+
       final response = await _stallService.getStalls(
         page: _currentPage,
         limit: 20,
         sortBy: 'rating',
         sortOrder: 'desc',
         search: _searchController.text.isNotEmpty ? _searchController.text : null,
+        foodTypes: selectedFoodType, // Filter berdasarkan kategori
       );
 
       setState(() {
@@ -262,23 +271,9 @@ class _ExploreScreenState extends State<ExploreScreen> {
                       bool isSelected = _selectedCategory == cat['id'];
                       return GestureDetector(
                         onTap: () {
-                          if (cat['id'] == 1) {
-                             Navigator.pushReplacementNamed(context, '/category/ayam');
-                           } else if (cat['id'] == 2) {
-                             Navigator.pushReplacementNamed(context, '/category/mie');
-                           } else if (cat['id'] == 3) {
-                             Navigator.pushReplacementNamed(context, '/category/pizza');
-                           } else if (cat['id'] == 4) {
-                             Navigator.pushReplacementNamed(context, '/category/sate');
-                           } else if (cat['id'] == 5) {
-                             // --- LOGIKA BARU: TOMBOL LAINNYA KE EXPLORE ---
-                             Navigator.pushReplacementNamed(context, '/explore');
-                           }
-                           
-                           else {
-                            // Kategori lain cuma ganti tampilan aktif
-                            setState(() => _selectedCategory = cat['id']);
-                          }
+                          // Set kategori yang dipilih dan reload data
+                          setState(() => _selectedCategory = cat['id']);
+                          _loadStalls(); // Reload dengan filter baru
                         },
                         child: Column(
                           children: [
