@@ -121,33 +121,33 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                             children: [
                               // Gambar Makanan
                               Container(
-  width: 80,
-  height: 80,
-  // Hapus BoxDecoration warna orange di sini karena sudah tidak dibutuhkan
-  // dan ClipRRect yang akan menangani radiusnya.
-  child: ClipRRect(
-    borderRadius: BorderRadius.circular(20), // Radius dipindahkan ke sini
-    child: Stack(
-      fit: StackFit.expand, // Memastikan anak-anak stack mengisi area penuh
-      children: [
-        // Gambar dibuat full
-        Image.asset(
-          'assets/images/ayam1.png',
-          fit: BoxFit.cover, // KUNCI: agar gambar memenuhi area tanpa sisa
-          width: double.infinity,
-          height: double.infinity,
-        ),
-        
-        // Badge Promo (jika ada, taruh di sini menggunakan Positioned)
-        // Contoh:
-        // Positioned(
-        //   top: 0, left: 0,
-        //   child: Container(color: Colors.red, child: Text("Promo")),
-        // ),
-      ],
-    ),
-  ),
-),
+                                width: 80,
+                                height: 80,
+                                // Hapus BoxDecoration warna orange di sini karena sudah tidak dibutuhkan
+                                // dan ClipRRect yang akan menangani radiusnya.
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(20), // Radius dipindahkan ke sini
+                                  child: Stack(
+                                    fit: StackFit.expand, // Memastikan anak-anak stack mengisi area penuh
+                                    children: [
+                                      // Gambar dibuat full
+                                      Image.asset(
+                                        'assets/images/ayam1.png',
+                                        fit: BoxFit.cover, // KUNCI: agar gambar memenuhi area tanpa sisa
+                                        width: double.infinity,
+                                        height: double.infinity,
+                                      ),
+                                      
+                                      // Badge Promo (jika ada, taruh di sini menggunakan Positioned)
+                                      // Contoh:
+                                      // Positioned(
+                                      //   top: 0, left: 0,
+                                      //   child: Container(color: Colors.red, child: Text("Promo")),
+                                      // ),
+                                    ],
+                                  ),
+                                ),
+                              ),
                               const SizedBox(width: 16),
                               
                               // Info Makanan

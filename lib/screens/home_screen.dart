@@ -451,7 +451,10 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   // User
                   IconButton( 
-                    onPressed: () => setState(() => _selectedIndex = 2),
+                    onPressed: (){
+    setState(() => _selectedIndex = 2);
+    Navigator.pushNamed(context, '/profile'); // <--- Arahkan ke sini
+  },
                     icon: Icon(Icons.person_rounded, 
                       size: 30, 
                       color: _selectedIndex == 2 ? const Color(0xFFFF7449) : Colors.grey[400]),

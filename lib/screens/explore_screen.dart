@@ -213,7 +213,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                             ],
                           ),
                           // Bell Notification
-                          Container(
+                           Container(
                             padding: const EdgeInsets.all(10),
                             decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle, boxShadow: [BoxShadow(color: Colors.black12, blurRadius: 10)]),
                             child: const Icon(Icons.notifications_none_rounded, color: Color(0xFFFF7449)),
@@ -242,7 +242,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                       ),
                     ),
 
-       Positioned(
+        Positioned(
                     top: 16,
                     right: -10,
                     child: Transform.rotate(
@@ -373,37 +373,41 @@ class _ExploreScreenState extends State<ExploreScreen> {
           // -------------------------------------------------------
           // 2. BOTTOM NAVIGATION BAR (FIXED)
           // -------------------------------------------------------
-          Container(
-            padding: const EdgeInsets.symmetric(vertical: 10),
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
-              boxShadow: [BoxShadow(color: Colors.black12, blurRadius: 20, offset: Offset(0, -5))],
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: [
-                // Home (Inactive)
-                IconButton(
-                  onPressed: () {
-                    // Navigasi Balik ke Home
-                    Navigator.pushReplacementNamed(context, '/home');
-                  },
-                  icon: const Icon(Icons.home_rounded, size: 30, color: Colors.grey),
-                ),
-                // Explore (Active - Orange)
-                IconButton(
-                  onPressed: () {setState(() => _selectedIndex = 1);
-                    // Pindah ke Explore
-                    Navigator.pushReplacementNamed(context, '/explore');}, // Sudah di sini
-                  icon: const Icon(Icons.grid_view_rounded, size: 30, color: Color(0xFFFF7449)),
-                ),
-                // Profile (Inactive)
-                IconButton(
-                  onPressed: () {},
-                  icon: const Icon(Icons.person_rounded, size: 30, color: Colors.grey),
-                ),
-              ],
+          Positioned(
+            bottom: 0, left: 0, right: 0,
+            child: Container(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+                boxShadow: [BoxShadow(color: Colors.black12, blurRadius: 20, offset: Offset(0, -5))],
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceAround,
+                children: [
+                  // Home (Inactive)
+                  IconButton(
+                    onPressed: () {
+                      // Navigasi Balik ke Home
+                      Navigator.pushReplacementNamed(context, '/home');
+                    },
+                    icon: const Icon(Icons.home_rounded, size: 30, color: Colors.grey),
+                  ),
+                  // Explore (Active - Orange)
+                  IconButton(
+                    onPressed: () {setState(() => _selectedIndex = 1);
+                      // Pindah ke Explore
+                      Navigator.pushReplacementNamed(context, '/explore');}, // Sudah di sini
+                    icon: const Icon(Icons.grid_view_rounded, size: 30, color: Color(0xFFFF7449)),
+                  ),
+                  // Profile (Inactive)
+                  IconButton(
+                    onPressed: () {setState(() => _selectedIndex = 2);
+                      Navigator.pushNamed(context, '/profile');},
+                    icon: const Icon(Icons.person_rounded, size: 30, color: Colors.grey),
+                  ),
+                ],
+              ),
             ),
           ),
         ],

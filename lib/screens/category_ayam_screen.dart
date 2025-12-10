@@ -312,7 +312,7 @@ class _CategoryAyamScreenState extends State<CategoryAyamScreen> {
                   
                   // Tombol Profile
                   IconButton(
-                    onPressed: () {},
+                    onPressed: () => Navigator.pushReplacementNamed(context, '/profile'),
                     icon: const Icon(Icons.person_rounded, size: 30, color: Colors.grey),
                   ),
                 ],
