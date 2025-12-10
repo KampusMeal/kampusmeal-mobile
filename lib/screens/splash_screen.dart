@@ -86,10 +86,6 @@ class _SplashScreenState extends State<SplashScreen> {
             ),
           ),
 
-          // ---------------------------------------------
-          // 3. LOGO APPLE BACKGROUND (WATERMARK) - [BARU DITAMBAHKAN DISINI]
-          // ---------------------------------------------
-          
 
           // ---------------------------------------------
           // 4. LOGO UTAMA DI TENGAH

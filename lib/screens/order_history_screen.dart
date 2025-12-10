@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../services/notification_service.dart';
 
 class OrderHistoryScreen extends StatefulWidget {
   const OrderHistoryScreen({super.key});
@@ -8,8 +9,234 @@ class OrderHistoryScreen extends StatefulWidget {
 }
 
 class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
+  // Fungsi Simulasi Update Status & Notifikasi
+  void _simulateOrderStatusUpdate(Map<String, dynamic> order) async {
+    if (order['status'] == 'selesai') return; // Kalau sudah selesai, abaikan
+
+    final notif = NotificationService();
+    int orderId = order['id'];
+
+    // Skenario 1: Diproses
+    await Future.delayed(const Duration(seconds: 2)); // Tunggu 2 detik
+    if (mounted) {
+      setState(() {
+        // Update data dummy (cari index dan ubah)
+        int index = orders.indexWhere((o) => o['id'] == orderId);
+        if (index != -1) orders[index]['status'] = 'diproses';
+      });
+
+      notif.showNotification(
+        id: orderId,
+        title: "Pesanan Diproses 🍳",
+        body: "${order['restaurant']} sedang menyiapkan makananmu!",
+      );
+    }
+
+    // Skenario 2: Dikirim
+    await Future.delayed(const Duration(seconds: 4)); // Tunggu 4 detik lagi
+    if (mounted) {
+      setState(() {
+        int index = orders.indexWhere((o) => o['id'] == orderId);
+        if (index != -1) orders[index]['status'] = 'dikirim';
+      });
+
+      notif.showNotification(
+        id: orderId + 100, // ID beda biar tidak menimpa notif sebelumnya
+        title: "Pesanan Dikirim 🛵",
+        body: "Driver sedang menuju ke lokasi kamu.",
+      );
+    }
+
+    // Skenario 3: Selesai
+    await Future.delayed(const Duration(seconds: 4)); // Tunggu 4 detik lagi
+    if (mounted) {
+      setState(() {
+        int index = orders.indexWhere((o) => o['id'] == orderId);
+        if (index != -1) orders[index]['status'] = 'selesai';
+      });
+
+      notif.showNotification(
+        id: orderId + 200,
+        title: "Pesanan Diterima ✅",
+        body: "Selamat menikmati makananmu dari ${order['restaurant']}!",
+      );
+    }
+  }
+
   // State Filter
   String _selectedFilter = 'semua'; // 'semua', 'diproses', 'dikirim', 'selesai'
+
+// --- FUNGSI POP-UP ULASAN ---
+  void _showReviewDialog(BuildContext context, Map<String, dynamic> order) {
+    // Variabel sementara untuk dialog
+    int rating = 0;
+    List<String> selectedTags = [];
+    final List<String> tags = ["Porsi besar", "Gurih", "Terjangkau", "Enak banget"];
+    TextEditingController reviewController = TextEditingController();
+
+    showDialog(
+      context: context,
+      builder: (context) {
+        // StatefulBuilder agar tampilan di dalam dialog bisa berubah (bintang/tags)
+        return StatefulBuilder(
+          builder: (context, setState) {
+            return Dialog(
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+              backgroundColor: Colors.white,
+              insetPadding: const EdgeInsets.all(20),
+              child: SizedBox(
+                height: 350, // Tinggi fixed agar rapi
+                child: Row(
+                  children: [
+                    // BAGIAN KIRI: GAMBAR MAKANAN
+                    Expanded(
+                      flex: 2,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          borderRadius: const BorderRadius.only(
+                            topLeft: Radius.circular(20),
+                            bottomLeft: Radius.circular(20),
+                          ),
+                          image: DecorationImage(
+                            image: AssetImage(order['image']),
+                            fit: BoxFit.cover,
+                          ),
+                        ),
+                        // Overlay gradient agar teks putih terbaca jika ada
+                        child: Container(
+                          decoration: BoxDecoration(
+                            borderRadius: const BorderRadius.only(topLeft: Radius.circular(20), bottomLeft: Radius.circular(20)),
+                            gradient: LinearGradient(
+                              begin: Alignment.bottomCenter,
+                              end: Alignment.topCenter,
+                              colors: [Colors.black.withValues(alpha: 0.3), Colors.transparent],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+
+                    // BAGIAN KANAN: FORM ULASAN
+                    Expanded(
+                      flex: 3,
+                      child: Padding(
+                        padding: const EdgeInsets.all(16.0),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Text("Yuk kasih rating!", style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                            Text(order['restaurant'], style: const TextStyle(fontSize: 12, color: Colors.grey, fontStyle: FontStyle.italic)),
+                            
+                            const SizedBox(height: 10),
+                            
+                            // BINTANG RATING
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.start,
+                              children: List.generate(5, (index) {
+                                return GestureDetector(
+                                  onTap: () {
+                                    setState(() => rating = index + 1);
+                                  },
+                                  child: Icon(
+                                    index < rating ? Icons.star : Icons.star_border_rounded,
+                                    color: Colors.orange,
+                                    size: 24,
+                                  ),
+                                );
+                              }),
+                            ),
+
+                            const SizedBox(height: 10),
+
+                            // TAGS (CHIPS)
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 6,
+                              children: tags.map((tag) {
+                                bool isSelected = selectedTags.contains(tag);
+                                return GestureDetector(
+                                  onTap: () {
+                                    setState(() {
+                                      isSelected ? selectedTags.remove(tag) : selectedTags.add(tag);
+                                    });
+                                  },
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                    decoration: BoxDecoration(
+                                      color: isSelected ? const Color(0xFF14B8A6) : Colors.white, // Teal vs White
+                                      border: Border.all(color: const Color(0xFF14B8A6)),
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    child: Text(
+                                      tag,
+                                      style: TextStyle(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.bold,
+                                        color: isSelected ? Colors.white : const Color(0xFF14B8A6),
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              }).toList(),
+                            ),
+
+                            const SizedBox(height: 10),
+
+                            // INPUT TEXT
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10),
+                              decoration: BoxDecoration(
+                                color: Colors.grey[100],
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: TextField(
+                                controller: reviewController,
+                                style: const TextStyle(fontSize: 12),
+                                decoration: const InputDecoration(
+                                  hintText: "Ada pesan untuk toko?",
+                                  hintStyle: TextStyle(fontSize: 10, color: Colors.grey),
+                                  border: InputBorder.none,
+                                  contentPadding: EdgeInsets.symmetric(vertical: 10),
+                                ),
+                              ),
+                            ),
+
+                            const SizedBox(height: 10),
+
+                            // TOMBOL SUBMIT (ICON SHARE)
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: InkWell(
+                                onTap: () {
+                                  Navigator.pop(context); // Tutup Dialog
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(content: Text("Ulasan terkirim! Terima kasih."), backgroundColor: Colors.green),
+                                  );
+                                },
+                                child: Container(
+                                  padding: const EdgeInsets.all(8),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFFF7449),
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: const Icon(Icons.send_rounded, size: 16, color: Colors.white),
+                                ),
+                              ),
+                            )
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
 
   // Data Pesanan Dummy (Ganti image dengan asset PNG Anda)
   final List<Map<String, dynamic>> orders = [
@@ -222,52 +449,94 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
   }
 
   Widget _buildOrderCard(Map<String, dynamic> order) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 10, offset: const Offset(0, 4))],
-        border: Border.all(color: Colors.grey[100]!),
-      ),
-      child: Row(
-        children: [
-          // Info Order
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(order['date'], style: TextStyle(fontSize: 10, color: Colors.orange[400])),
-                const SizedBox(height: 4),
-                Text(order['restaurant'], style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                const SizedBox(height: 4),
-                Text(order['item'], style: const TextStyle(fontSize: 12, color: Colors.grey)),
-                const SizedBox(height: 8),
-                Text(order['price'], style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
-                const SizedBox(height: 8),
-                _buildStatusBadge(order['status']),
-              ],
+    bool isCompleted = order['status'] == 'selesai';
+
+    // 1. GESTURE DETECTOR UTAMA (UNTUK NOTIFIKASI)
+    return GestureDetector(
+      onTap: () {
+        // Hanya jalankan simulasi jika pesanan BELUM selesai
+        if (!isCompleted) {
+          // Tampilkan snackbar agar user tau simulasi dimulai
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text("Simulasi dimulai! Tunggu notifikasi muncul... ⏳"),
+              duration: Duration(seconds: 2),
             ),
-          ),
+          );
           
-          // Gambar Makanan
-          Container(
-            width: 100, height: 100,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
-              gradient: LinearGradient(colors: order['colors'], begin: Alignment.topLeft, end: Alignment.bottomRight),
-            ),
-            // Gunakan ClipRRect untuk gambar PNG Full
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(16),
-              child: Image.asset(
-                order['image'], 
-                fit: BoxFit.cover, // Gambar Full
+          // Panggil fungsi simulasi notifikasi
+          _simulateOrderStatusUpdate(order);
+        }
+      },
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 16),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 10, offset: const Offset(0, 4))],
+          border: Border.all(color: Colors.grey[100]!),
+        ),
+        child: Row(
+          children: [
+            // Info Order (Kiri)
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(order['date'], style: TextStyle(fontSize: 10, color: Colors.orange[400])),
+                  const SizedBox(height: 4),
+                  Text(order['restaurant'], style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                  Text(order['item'], style: const TextStyle(fontSize: 12, color: Colors.grey)),
+                  const SizedBox(height: 8),
+                  
+                  // Baris Status & Tombol
+                  Row(
+                    children: [
+                      // Badge Status
+                      if (isCompleted)
+                        const Icon(Icons.check_circle, color: Color(0xFF2ECC71), size: 18)
+                      else
+                        _buildStatusBadge(order['status']),
+                      
+                      // 2. TOMBOL ULASAN (Hanya muncul jika Selesai)
+                      if (isCompleted) ...[
+                        const SizedBox(width: 4),
+                        const Text("Selesai", style: TextStyle(fontSize: 10, color: Color(0xFF2ECC71), fontWeight: FontWeight.bold)),
+                        const SizedBox(width: 8),
+                        
+                        GestureDetector(
+                          onTap: () => _showReviewDialog(context, order), // Panggil Dialog Ulasan
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF2ECC71),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: const Text(
+                              "Berikan ulasan",
+                              style: TextStyle(fontSize: 10, color: Colors.white, fontWeight: FontWeight.bold),
+                            ),
+                          ),
+                        ),
+                      ]
+                    ],
+                  ),
+                ],
               ),
             ),
-          ),
-        ],
+            
+            // Gambar Makanan (Kanan)
+            Container(
+              width: 80, height: 80,
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(16)),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(16),
+                child: Image.asset(order['image'], fit: BoxFit.cover),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
