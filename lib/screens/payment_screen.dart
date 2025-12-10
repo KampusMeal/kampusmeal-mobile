@@ -21,20 +21,15 @@ class _PaymentScreenState extends State<PaymentScreen> {
       final XFile? image = await _picker.pickImage(source: source);
       
       if (image != null) {
-        // Jika user berhasil memilih gambar
-        setState(() {
-          _uploadedFileName = image.name; // Simpan nama file
-        });
-        
-        // Tutup menu pilihan (Bottom Sheet)
+        // Tutup menu pilihan (Bottom Sheet) terlebih dahulu
         if (mounted) Navigator.pop(context); 
-        
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text("Bukti pembayaran berhasil diupload!"),
-            backgroundColor: Colors.green,
-          ),
-        );
+
+        // --- LOGIKA BARU: PINDAH KE LOADING SCREEN ---
+        // Gunakan pushReplacementNamed agar user tidak bisa back ke halaman upload
+        if (mounted) {
+           Navigator.pushReplacementNamed(context, '/payment/loading');
+        }
+        // -------------------------------------------
       }
     } catch (e) {
       print("Error picking image: $e");
