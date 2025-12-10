@@ -200,7 +200,7 @@ class _RestaurantDetailScreenState extends State<RestaurantDetailScreen> {
               right: 24,
               child: GestureDetector(
                 onTap: () {
-                  // Aksi ke Keranjang
+                  Navigator.pushNamed(context, '/checkout');
                   print("Buka Keranjang");
                 },
                 child: Container(
