@@ -21,6 +21,7 @@ import 'screens/checkout_screen.dart';
 import 'screens/payment_screen.dart';
 import 'screens/payment_loading_screen.dart';
 import 'screens/profile_screen.dart';
+import 'screens/edit_profile_screen.dart';
 import 'screens/order_history_screen.dart';
 import 'screens/address_screen.dart';
 import 'screens/about_screen.dart';
@@ -81,6 +82,7 @@ class KampusMealApp extends StatelessWidget {
           '/payment': (context) => const PaymentScreen(),
           '/payment/loading': (context) => const PaymentLoadingScreen(),
           '/profile': (context) => const ProfileScreen(),
+          '/profile/edit': (context) => const EditProfileScreen(),
           '/order-history': (context) => const OrderHistoryScreen(),
           '/address': (context) => const AddressScreen(),
           '/about': (context) => const AboutScreen(),
