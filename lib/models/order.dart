@@ -60,28 +60,45 @@ class OrderModel {
     required this.updatedAt,
   });
 
+  // Helper function to parse price (handle both String and num)
+  static num _parseNum(dynamic value) {
+    if (value == null) return 0;
+    if (value is num) return value;
+    if (value is String) return num.tryParse(value) ?? 0;
+    return 0;
+  }
+
+  // Helper function to parse int (handle both String and int)
+  static int _parseInt(dynamic value) {
+    if (value == null) return 0;
+    if (value is int) return value;
+    if (value is num) return value.toInt();
+    if (value is String) return int.tryParse(value) ?? 0;
+    return 0;
+  }
+
   factory OrderModel.fromJson(Map<String, dynamic> json) {
     return OrderModel(
-      id: json['id'] ?? '',
-      username: json['username'] ?? '',
-      stallId: json['stallId'] ?? '',
-      stallName: json['stallName'] ?? '',
-      stallImageUrl: json['stallImageUrl'] ?? '',
+      id: json['id']?.toString() ?? '',
+      username: json['username']?.toString() ?? '',
+      stallId: json['stallId']?.toString() ?? '',
+      stallName: json['stallName']?.toString() ?? '',
+      stallImageUrl: json['stallImageUrl']?.toString() ?? '',
       items: (json['items'] as List?)
               ?.map((item) => OrderItem.fromJson(item))
               .toList() ??
           [],
-      itemsTotal: json['itemsTotal'] ?? 0,
-      appFee: json['appFee'] ?? 0,
-      deliveryMethod: json['deliveryMethod'] ?? 'pickup',
-      deliveryFee: json['deliveryFee'] ?? 0,
-      totalPrice: json['totalPrice'] ?? 0,
-      paymentProofUrl: json['paymentProofUrl'],
-      status: json['status'] ?? 'pending_payment',
-      rejectionReason: json['rejectionReason'],
-      isReviewed: json['isReviewed'] ?? false,
-      createdAt: json['createdAt'] ?? '',
-      updatedAt: json['updatedAt'] ?? '',
+      itemsTotal: _parseNum(json['itemsTotal']),
+      appFee: _parseNum(json['appFee']),
+      deliveryMethod: json['deliveryMethod']?.toString() ?? 'pickup',
+      deliveryFee: _parseNum(json['deliveryFee']),
+      totalPrice: _parseNum(json['totalPrice']),
+      paymentProofUrl: json['paymentProofUrl']?.toString(),
+      status: json['status']?.toString() ?? 'pending_payment',
+      rejectionReason: json['rejectionReason']?.toString(),
+      isReviewed: json['isReviewed'] == true,
+      createdAt: json['createdAt']?.toString() ?? '',
+      updatedAt: json['updatedAt']?.toString() ?? '',
     );
   }
 
@@ -92,6 +109,7 @@ class OrderModel {
     return 'Rp ${totalPrice.toStringAsFixed(0)}';
   }
 }
+
 
 class OrderItem {
   final String menuItemId;
@@ -110,14 +128,45 @@ class OrderItem {
     required this.subtotal,
   });
 
+  // Helper function to parse price (handle both String and num)
+  static num _parseNum(dynamic value) {
+    if (value == null) return 0;
+    if (value is num) return value;
+    if (value is String) return num.tryParse(value) ?? 0;
+    return 0;
+  }
+
+  // Helper function to parse int (handle both String and int)
+  static int _parseInt(dynamic value) {
+    if (value == null) return 0;
+    if (value is int) return value;
+    if (value is num) return value.toInt();
+    if (value is String) return int.tryParse(value) ?? 0;
+    return 0;
+  }
+
   factory OrderItem.fromJson(Map<String, dynamic> json) {
     return OrderItem(
-      menuItemId: json['menuItemId'] ?? '',
-      name: json['name'] ?? '',
-      price: json['price'] ?? 0,
-      imageUrl: json['imageUrl'] ?? '',
-      quantity: json['quantity'] ?? 0,
-      subtotal: json['subtotal'] ?? 0,
+      menuItemId: json['menuItemId']?.toString() ?? '',
+      name: json['name']?.toString() ?? '',
+      price: _parseNum(json['price']),
+      imageUrl: json['imageUrl']?.toString() ?? '',
+      quantity: _parseInt(json['quantity']),
+      subtotal: _parseNum(json['subtotal']),
     );
+  }
+
+  String get formattedPrice {
+    if (price >= 1000) {
+      return 'Rp ${(price / 1000).toStringAsFixed(0)}k';
+    }
+    return 'Rp ${price.toStringAsFixed(0)}';
+  }
+
+  String get formattedSubtotal {
+    if (subtotal >= 1000) {
+      return 'Rp ${(subtotal / 1000).toStringAsFixed(0)}k';
+    }
+    return 'Rp ${subtotal.toStringAsFixed(0)}';
   }
 }

@@ -13,9 +13,9 @@ class CartResponse {
 
   factory CartResponse.fromJson(Map<String, dynamic> json) {
     return CartResponse(
-      success: json['success'],
-      statusCode: json['statusCode'],
-      message: json['message'],
+      success: json['success'] == true,
+      statusCode: json['statusCode'] is int ? json['statusCode'] : int.tryParse(json['statusCode']?.toString() ?? '0') ?? 0,
+      message: json['message']?.toString() ?? '',
       data: json['data'] != null ? CartData.fromJson(json['data']) : null,
     );
   }
@@ -52,17 +52,17 @@ class CartData {
     }
 
     return CartData(
-      userId: json['userId'] ?? '',
-      stallId: json['stallId'] ?? '',
-      stallName: json['stallName'] ?? '',
-      qris: json['qris'] ?? '',
+      userId: json['userId']?.toString() ?? '',
+      stallId: json['stallId']?.toString() ?? '',
+      stallName: json['stallName']?.toString() ?? '',
+      qris: json['qris']?.toString() ?? '',
       items: (json['items'] as List?)
               ?.map((item) => CartItem.fromJson(item))
               .toList() ??
           [],
       totalPrice: parsePrice(json['totalPrice']),
-      createdAt: json['createdAt'] ?? '',
-      updatedAt: json['updatedAt'] ?? '',
+      createdAt: json['createdAt']?.toString() ?? '',
+      updatedAt: json['updatedAt']?.toString() ?? '',
     );
   }
 
@@ -104,12 +104,21 @@ class CartItem {
       return 0;
     }
 
+    // Helper function to parse int (handle both String and int)
+    int parseInt(dynamic value) {
+      if (value == null) return 0;
+      if (value is int) return value;
+      if (value is num) return value.toInt();
+      if (value is String) return int.tryParse(value) ?? 0;
+      return 0;
+    }
+
     return CartItem(
-      menuItemId: json['menuItemId'] ?? '',
-      name: json['name'] ?? '',
+      menuItemId: json['menuItemId']?.toString() ?? '',
+      name: json['name']?.toString() ?? '',
       price: parsePrice(json['price']),
-      imageUrl: json['imageUrl'] ?? '',
-      quantity: json['quantity'] ?? 0,
+      imageUrl: json['imageUrl']?.toString() ?? '',
+      quantity: parseInt(json['quantity']),
       subtotal: parsePrice(json['subtotal']),
     );
   }

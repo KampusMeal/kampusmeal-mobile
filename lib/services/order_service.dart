@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import '../models/order.dart';
 import 'api_client.dart';
@@ -7,17 +8,19 @@ class OrderService {
 
   /// Checkout - Create order from cart with payment proof
   /// [deliveryMethod] - 'pickup' atau 'delivery'
-  /// [proofFilePath] - Path ke file bukti transfer
+  /// [imageBytes] - Bytes dari file gambar (support web & mobile)
+  /// [fileName] - Nama file gambar
   Future<OrderModel> checkout({
     required String deliveryMethod,
-    required String proofFilePath,
+    required Uint8List imageBytes,
+    required String fileName,
   }) async {
     try {
       final formData = FormData.fromMap({
         'deliveryMethod': deliveryMethod,
-        'proof': await MultipartFile.fromFile(
-          proofFilePath,
-          filename: 'bukti_transfer.jpg',
+        'proof': MultipartFile.fromBytes(
+          imageBytes,
+          filename: fileName,
         ),
       });
 

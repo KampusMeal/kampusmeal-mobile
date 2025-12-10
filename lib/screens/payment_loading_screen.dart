@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../services/order_service.dart';
@@ -17,23 +18,27 @@ class _PaymentLoadingScreenState extends State<PaymentLoadingScreen> {
   bool _isSuccess = false;
   String? _errorMessage;
 
-  String? _imagePath;
+  Uint8List? _imageBytes;
+  String? _fileName;
   String? _deliveryMethod;
+  bool _initialized = false;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     // Get arguments only once
-    if (_imagePath == null) {
+    if (!_initialized) {
+      _initialized = true;
       final args = ModalRoute.of(context)?.settings.arguments;
       if (args is Map<String, dynamic>) {
-        _imagePath = args['imagePath'] as String?;
+        _imageBytes = args['imageBytes'] as Uint8List?;
+        _fileName = args['fileName'] as String? ?? 'bukti_transfer.jpg';
         _deliveryMethod = args['deliveryMethod'] as String?;
       }
       _deliveryMethod ??= 'pickup';
       
       // Start checkout process
-      if (_imagePath != null) {
+      if (_imageBytes != null) {
         _processCheckout();
       } else {
         setState(() {
@@ -48,7 +53,8 @@ class _PaymentLoadingScreenState extends State<PaymentLoadingScreen> {
     try {
       await _orderService.checkout(
         deliveryMethod: _deliveryMethod!,
-        proofFilePath: _imagePath!,
+        imageBytes: _imageBytes!,
+        fileName: _fileName!,
       );
 
       // Success - clear cart and show success

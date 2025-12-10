@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
@@ -44,15 +45,23 @@ class _PaymentScreenState extends State<PaymentScreen> {
 
       if (image != null && mounted) {
         Navigator.pop(context); // Close bottom sheet
-        // Navigate to loading screen with image path and delivery method
-        Navigator.pushReplacementNamed(
-          context,
-          '/payment/loading',
-          arguments: {
-            'imagePath': image.path,
-            'deliveryMethod': _deliveryMethod,
-          },
-        );
+        
+        // Read image bytes (works on both web and mobile)
+        final Uint8List imageBytes = await image.readAsBytes();
+        final String fileName = image.name;
+        
+        if (mounted) {
+          // Navigate to loading screen with image bytes and delivery method
+          Navigator.pushReplacementNamed(
+            context,
+            '/payment/loading',
+            arguments: {
+              'imageBytes': imageBytes,
+              'fileName': fileName,
+              'deliveryMethod': _deliveryMethod,
+            },
+          );
+        }
       }
     } catch (e) {
       if (mounted) {

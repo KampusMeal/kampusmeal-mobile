@@ -15,11 +15,11 @@ class StallDetailResponse {
 
   factory StallDetailResponse.fromJson(Map<String, dynamic> json) {
     return StallDetailResponse(
-      success: json['success'],
-      statusCode: json['statusCode'],
-      message: json['message'],
-      data: StallDetail.fromJson(json['data']),
-      timestamp: json['timestamp'],
+      success: json['success'] == true,
+      statusCode: json['statusCode'] is int ? json['statusCode'] : int.tryParse(json['statusCode']?.toString() ?? '0') ?? 0,
+      message: json['message']?.toString() ?? '',
+      data: StallDetail.fromJson(json['data'] ?? {}),
+      timestamp: json['timestamp']?.toString() ?? '',
     );
   }
 }
@@ -47,20 +47,37 @@ class StallDetail {
     this.stallImageUrl,
   });
 
+  // Helper to parse num
+  static num _parseNum(dynamic value) {
+    if (value == null) return 0;
+    if (value is num) return value;
+    if (value is String) return num.tryParse(value) ?? 0;
+    return 0;
+  }
+
+  // Helper to parse int
+  static int _parseInt(dynamic value) {
+    if (value == null) return 0;
+    if (value is int) return value;
+    if (value is num) return value.toInt();
+    if (value is String) return int.tryParse(value) ?? 0;
+    return 0;
+  }
+
   factory StallDetail.fromJson(Map<String, dynamic> json) {
     return StallDetail(
-      id: json['id'] ?? '',
-      name: json['name'] ?? '',
-      description: json['description'] ?? '',
-      category: json['category'] ?? '',
-      foodTypes: List<String>.from(json['foodTypes'] ?? []),
-      rating: json['rating'] ?? 0,
-      totalReviews: json['totalReviews'] ?? 0,
+      id: json['id']?.toString() ?? '',
+      name: json['name']?.toString() ?? '',
+      description: json['description']?.toString() ?? '',
+      category: json['category']?.toString() ?? '',
+      foodTypes: (json['foodTypes'] as List?)?.map((e) => e.toString()).toList() ?? [],
+      rating: _parseNum(json['rating']),
+      totalReviews: _parseInt(json['totalReviews']),
       menuItems: (json['menuItems'] as List?)
               ?.map((item) => MenuItem.fromJson(item))
               .toList() ??
           [],
-      stallImageUrl: json['stallImageUrl'],
+      stallImageUrl: json['stallImageUrl']?.toString(),
     );
   }
 }
@@ -84,12 +101,12 @@ class MenuItem {
 
   factory MenuItem.fromJson(Map<String, dynamic> json) {
     return MenuItem(
-      id: json['id'] ?? '',
-      name: json['name'] ?? '',
-      description: json['description'] ?? '',
+      id: json['id']?.toString() ?? '',
+      name: json['name']?.toString() ?? '',
+      description: json['description']?.toString() ?? '',
       price: json['price']?.toString() ?? '0',
-      imageUrl: json['imageUrl'] ?? '',
-      isAvailable: json['isAvailable'].toString().toLowerCase() == 'true',
+      imageUrl: json['imageUrl']?.toString() ?? '',
+      isAvailable: json['isAvailable'] == true || json['isAvailable']?.toString().toLowerCase() == 'true',
     );
   }
   
