@@ -46,8 +46,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // Ambil Nama User
-    final username = context.select<AuthProvider, String>((p) => p.usernameController.text);
+    // Ambil username dari AuthProvider (dari userData yang disimpan di local storage)
+    final username = context.select<AuthProvider, String?>((p) => p.username) ?? 'User';
 
     return Scaffold(
       // Background Body akan ditangani oleh Container Gradient di bawah

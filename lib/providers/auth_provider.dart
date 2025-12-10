@@ -28,6 +28,11 @@ class AuthProvider with ChangeNotifier {
   bool get isAuthenticated => _isAuthenticated;
   String? get token => _token;
   Map<String, dynamic>? get userData => _userData;
+  
+  // Quick access getters
+  String? get username => _userData?['username'];
+  String? get email => _userData?['email'];
+  String? get userId => _userData?['uid'];
 
   // ----------------- ACTIONS -----------------
 

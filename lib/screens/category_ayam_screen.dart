@@ -81,7 +81,7 @@ class _CategoryAyamScreenState extends State<CategoryAyamScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final username = context.select<AuthProvider, String>((p) => p.usernameController.text);
+    final username = context.select<AuthProvider, String?>((p) => p.username) ?? 'User';
 
     return Scaffold(
       backgroundColor: Colors.grey[50],

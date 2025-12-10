@@ -159,8 +159,8 @@ class _ExploreScreenState extends State<ExploreScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // Ambil Nama User
-    final username = context.select<AuthProvider, String>((p) => p.usernameController.text);
+    // Ambil username dari AuthProvider
+    final username = context.select<AuthProvider, String?>((p) => p.username) ?? 'User';
 
     return Scaffold(
       backgroundColor: Colors.grey[50], // Background Abu Muda

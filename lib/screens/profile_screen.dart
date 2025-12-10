@@ -30,8 +30,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
   void initState() {
     super.initState();
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
-    _nameController = TextEditingController(text: authProvider.usernameController.text.isNotEmpty ? authProvider.usernameController.text : "Fajri Farid");
-    _emailController = TextEditingController(text: "iniemailnyafajri@unhas.ac.id");
+    _nameController = TextEditingController(text: authProvider.username ?? "User");
+    _emailController = TextEditingController(text: authProvider.email ?? "user@kampusmeal.com");
   }
 
   @override
