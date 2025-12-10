@@ -103,13 +103,12 @@ class AuthProvider with ChangeNotifier {
     notifyListeners();
 
     // 2. Call API logout (best effort - invalidate token di Firebase)
-    if (_token != null) {
-      try {
-        await _authService.logout(token: _token!);
-        // Ignore result - logout tetap lanjut meskipun API gagal
-      } catch (e) {
-        // Ignore error - logout tetap lanjut
-      }
+    // Token akan otomatis ter-attach via ApiClient interceptor
+    try {
+      await _authService.logout();
+      // Ignore result - logout tetap lanjut meskipun API gagal
+    } catch (e) {
+      // Ignore error - logout tetap lanjut
     }
 
     // 3. Clear state

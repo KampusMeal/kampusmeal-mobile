@@ -1,14 +1,8 @@
-import 'dart:async';
-import 'dart:convert';
-import 'dart:io';
-
-import 'package:flutter_dotenv/flutter_dotenv.dart';
-import 'package:http/http.dart' as http;
+import 'package:dio/dio.dart';
+import 'api_client.dart';
 
 class AuthService {
-  final String baseUrl =
-      dotenv.env['API_BASE_URL'] ??
-      'https://api-kampusmeal.fajrifarid.com/api/v1';
+  final ApiClient _apiClient = ApiClient();
 
   /// Register user baru ke backend
   /// Returns: {success: bool, message: String, data: Map?}
@@ -19,69 +13,62 @@ class AuthService {
     required String confirmPassword,
   }) async {
     try {
-      // 1. Setup request
-      final url = Uri.parse('$baseUrl/auth/register');
-      final headers = {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
+      final response = await _apiClient.dio.post(
+        '/auth/register',
+        data: {
+          'username': username,
+          'email': email,
+          'password': password,
+          'confirmPassword': confirmPassword,
+        },
+      );
+
+      final responseData = response.data as Map<String, dynamic>;
+
+      // Success (200-299)
+      return {
+        'success': true,
+        'message': responseData['message'] ?? 'Registrasi berhasil',
+        'data': responseData['user'],
       };
-      final body = jsonEncode({
-        'username': username,
-        'email': email,
-        'password': password,
-        'confirmPassword': confirmPassword,
-      });
+    } on DioException catch (e) {
+      // Handle error dengan DioException
+      if (e.response != null) {
+        final statusCode = e.response!.statusCode;
+        final responseData = e.response!.data as Map<String, dynamic>?;
 
-      // 2. POST request dengan timeout 15 detik
-      final response = await http
-          .post(url, headers: headers, body: body)
-          .timeout(const Duration(seconds: 15));
+        if (statusCode != null && statusCode >= 400 && statusCode < 500) {
+          // Client Error (400-499) - Validation atau Conflict
+          return {
+            'success': false,
+            'message': _extractErrorMessage(responseData),
+          };
+        } else if (statusCode != null && statusCode >= 500) {
+          // Server Error (500+)
+          return {
+            'success': false,
+            'message': 'Terjadi kesalahan server, silakan coba lagi nanti',
+          };
+        }
+      }
 
-      // 3. Parse response
-      final responseData = jsonDecode(response.body) as Map<String, dynamic>;
-
-      // 4. Handle response berdasarkan status code
-      if (response.statusCode >= 200 && response.statusCode < 300) {
-        // Success (200-299)
-        return {
-          'success': true,
-          'message': responseData['message'] ?? 'Registrasi berhasil',
-          'data': responseData['user'],
-        };
-      } else if (response.statusCode >= 400 && response.statusCode < 500) {
-        // Client Error (400-499) - Validation atau Conflict
-        return {
-          'success': false,
-          'message': _extractErrorMessage(responseData),
-        };
-      } else {
-        // Server Error (500+)
+      // Network errors
+      if (e.type == DioExceptionType.connectionTimeout ||
+          e.type == DioExceptionType.receiveTimeout) {
         return {
           'success': false,
-          'message': 'Terjadi kesalahan server, silakan coba lagi nanti',
+          'message': 'Koneksi timeout. Silakan coba lagi',
         };
       }
-    } on SocketException {
-      // Network error - tidak ada koneksi internet
-      return {
-        'success': false,
-        'message':
-            'Tidak dapat terhubung ke server. Periksa koneksi internet Anda',
-      };
-    } on TimeoutException {
-      // Request timeout
-      return {
-        'success': false,
-        'message': 'Koneksi timeout. Silakan coba lagi',
-      };
-    } on FormatException {
-      // JSON parse error
-      return {
-        'success': false,
-        'message': 'Terjadi kesalahan dalam memproses data',
-      };
-    } catch (e) {
-      // Unknown error - jangan expose detail error
+
+      if (e.type == DioExceptionType.connectionError) {
+        return {
+          'success': false,
+          'message': 'Tidak dapat terhubung ke server. Periksa koneksi internet Anda',
+        };
+      }
+
+      // Unknown error
       return {
         'success': false,
         'message': 'Terjadi kesalahan tidak terduga. Silakan coba lagi',
@@ -90,7 +77,10 @@ class AuthService {
   }
 
   /// Extract dan filter error message dari response backend
-  String _extractErrorMessage(Map<String, dynamic> responseData) {
+  String _extractErrorMessage(Map<String, dynamic>? responseData) {
+    if (responseData == null) {
+      return 'Terjadi kesalahan, silakan coba lagi';
+    }
     final message = responseData['message'];
 
     // Jika message adalah array (multiple validation errors)
@@ -115,73 +105,72 @@ class AuthService {
     required String password,
   }) async {
     try {
-      // 1. Setup request
-      final url = Uri.parse('$baseUrl/auth/login');
-      final headers = {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
+      final response = await _apiClient.dio.post(
+        '/auth/login',
+        data: {
+          'identifier': identifier,
+          'password': password,
+        },
+      );
+
+      final responseData = response.data as Map<String, dynamic>;
+      final data = responseData['data'] as Map<String, dynamic>;
+
+      // Success - Login berhasil
+      return {
+        'success': true,
+        'message': responseData['message'] ?? 'Login berhasil',
+        'token': data['token'],
+        'user': data['user'],
       };
-      final body = jsonEncode({
-        'identifier': identifier,
-        'password': password,
-      });
+    } on DioException catch (e) {
+      // Handle error dengan DioException
+      if (e.response != null) {
+        final statusCode = e.response!.statusCode;
+        final responseData = e.response!.data as Map<String, dynamic>?;
 
-      // 2. POST request dengan timeout 15 detik
-      final response = await http
-          .post(url, headers: headers, body: body)
-          .timeout(const Duration(seconds: 15));
+        if (statusCode == 401) {
+          // Unauthorized - Email/Username atau password salah
+          return {
+            'success': false,
+            'message': 'Email/Username atau password salah',
+          };
+        }
 
-      // 3. Parse response
-      final responseData = jsonDecode(response.body) as Map<String, dynamic>;
+        if (statusCode != null && statusCode >= 400 && statusCode < 500) {
+          // Client Error (400-499) - Validation error
+          return {
+            'success': false,
+            'message': _extractErrorMessage(responseData),
+          };
+        }
 
-      // 4. Handle response berdasarkan status code
-      if (response.statusCode == 200) {
-        // Success - Login berhasil
-        return {
-          'success': true,
-          'message': responseData['message'] ?? 'Login berhasil',
-          'token': responseData['token'],
-          'user': responseData['user'],
-        };
-      } else if (response.statusCode == 401) {
-        // Unauthorized - Email/Username atau password salah
+        if (statusCode != null && statusCode >= 500) {
+          // Server Error (500+)
+          return {
+            'success': false,
+            'message': 'Terjadi kesalahan server, silakan coba lagi nanti',
+          };
+        }
+      }
+
+      // Network errors
+      if (e.type == DioExceptionType.connectionTimeout ||
+          e.type == DioExceptionType.receiveTimeout) {
         return {
           'success': false,
-          'message': 'Email/Username atau password salah',
-        };
-      } else if (response.statusCode >= 400 && response.statusCode < 500) {
-        // Client Error (400-499) - Validation error
-        return {
-          'success': false,
-          'message': _extractErrorMessage(responseData),
-        };
-      } else {
-        // Server Error (500+)
-        return {
-          'success': false,
-          'message': 'Terjadi kesalahan server, silakan coba lagi nanti',
+          'message': 'Koneksi timeout. Silakan coba lagi',
         };
       }
-    } on SocketException {
-      // Network error - tidak ada koneksi internet
-      return {
-        'success': false,
-        'message': 'Tidak dapat terhubung ke server. Periksa koneksi internet Anda',
-      };
-    } on TimeoutException {
-      // Request timeout
-      return {
-        'success': false,
-        'message': 'Koneksi timeout. Silakan coba lagi',
-      };
-    } on FormatException {
-      // JSON parse error
-      return {
-        'success': false,
-        'message': 'Terjadi kesalahan dalam memproses data',
-      };
-    } catch (e) {
-      // Unknown error - jangan expose detail error
+
+      if (e.type == DioExceptionType.connectionError) {
+        return {
+          'success': false,
+          'message': 'Tidak dapat terhubung ke server. Periksa koneksi internet Anda',
+        };
+      }
+
+      // Unknown error
       return {
         'success': false,
         'message': 'Terjadi kesalahan tidak terduga. Silakan coba lagi',
@@ -192,67 +181,24 @@ class AuthService {
   /// Logout user dari backend (invalidate token di Firebase)
   /// Returns: {success: bool, message: String}
   /// Note: Selalu return success karena logout harus berhasil dari perspektif user
-  Future<Map<String, dynamic>> logout({
-    required String token,
-  }) async {
+  /// 
+  /// Token akan otomatis ter-attach via ApiClient interceptor
+  Future<Map<String, dynamic>> logout() async {
     try {
-      // 1. Setup request
-      final url = Uri.parse('$baseUrl/auth/logout');
-      final headers = {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-        'Authorization': 'Bearer $token',
-      };
+      // POST request ke logout endpoint
+      // Token akan otomatis ter-attach via interceptor
+      final response = await _apiClient.dio.post('/auth/logout');
 
-      // 2. POST request dengan timeout (BODY KOSONG)
-      final response = await http
-          .post(url, headers: headers)
-          .timeout(const Duration(seconds: 10));
+      final responseData = response.data as Map<String, dynamic>;
 
-      // 3. Parse response
-      final responseData = jsonDecode(response.body) as Map<String, dynamic>;
-
-      // 4. Handle response
-      if (response.statusCode == 200) {
-        // Success - Token invalidated di Firebase
-        return {
-          'success': true,
-          'message': responseData['message'] ?? 'Logout berhasil',
-        };
-      } else if (response.statusCode == 401) {
-        // Token invalid/expired - tetap anggap sukses
-        // Karena tujuan logout adalah clear session
-        return {
-          'success': true,
-          'message': 'Logout berhasil',
-        };
-      } else {
-        // Server error - tetap lanjutkan logout di client
-        return {
-          'success': true,
-          'message': 'Logout berhasil',
-        };
-      }
-    } on SocketException {
-      // Network error - tetap lanjutkan logout di client
+      // Success - Token invalidated di Firebase
       return {
         'success': true,
-        'message': 'Logout berhasil',
-      };
-    } on TimeoutException {
-      // Timeout - tetap lanjutkan logout di client
-      return {
-        'success': true,
-        'message': 'Logout berhasil',
-      };
-    } on FormatException {
-      // JSON parse error - tetap lanjutkan logout di client
-      return {
-        'success': true,
-        'message': 'Logout berhasil',
+        'message': responseData['message'] ?? 'Logout berhasil',
       };
     } catch (e) {
-      // Any error - tetap lanjutkan logout di client
+      // Semua error diabaikan - logout tetap lanjut di client
+      // Karena tujuan utama adalah clear session di client
       return {
         'success': true,
         'message': 'Logout berhasil',

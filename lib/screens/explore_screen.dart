@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
+
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
+import '../services/stall_service.dart';
+import '../models/stall.dart';
+import '../utils/token_manager.dart';
 
 class ExploreScreen extends StatefulWidget {
   const ExploreScreen({super.key});
@@ -10,73 +14,148 @@ class ExploreScreen extends StatefulWidget {
 }
 
 class _ExploreScreenState extends State<ExploreScreen> {
-  int _selectedIndex = 1; // Default aktif di menu tengah (Explore)
-  int _selectedCategory = 0;
+  int _selectedIndex = 1;
+  int _selectedCategory = 5; // Default: Lainnya (show all)
   String _selectedFilter = 'sedang-hits';
   final TextEditingController _searchController = TextEditingController();
+  
+  // API Service
+  final StallService _stallService = StallService();
+  
+  // Data dari Backend
+  List<Stall> _stalls = [];
+  Meta? _meta;
+  bool _isLoading = false;
+  String? _errorMessage;
+  int _currentPage = 1;
 
   // Data Kategori (Sama seperti Home)
   final List<Map<String, dynamic>> categories = [
-    {'id': 1, 'name': 'Ayam', 'icon': '🍗', 'color': Colors.orange},
-    {'id': 2, 'name': 'Mie', 'icon': '🍜', 'color': Colors.yellow[700]},
-    {'id': 3, 'name': 'Pizza', 'icon': '🍕', 'color': Colors.red},
-    {'id': 4, 'name': 'Sate', 'icon': '🍢', 'color': Colors.brown},
-    {'id': 5, 'name': 'Lainnya', 'icon': '⋯', 'color': Colors.grey},
+    {'id': 1, 'name': 'Ayam', 'icon': '🍗', 'color': Colors.orange, 'foodType': 'Ayam'},
+    {'id': 2, 'name': 'Mie', 'icon': '🍜', 'color': Colors.yellow[700], 'foodType': 'Mie'},
+    {'id': 3, 'name': 'Pizza', 'icon': '🍕', 'color': Colors.red, 'foodType': 'Pizza'},
+    {'id': 4, 'name': 'Sate', 'icon': '🍢', 'color': Colors.brown, 'foodType': 'Sate'},
+    {'id': 5, 'name': 'Lainnya', 'icon': '⋯', 'color': Colors.grey, 'foodType': null}, // null = get all
   ];
 
-  // Data Dummy Restoran (Sesuai React)
-  final List<Map<String, dynamic>> restaurants = [
-    {
-      'id': 1,
-      'name': 'Yam.limau',
-      'subtitle': 'Aneka nasi',
-      'rating': 5,
-      'tags': ['Ayam', 'Nasi'],
-      'image': 'assets/images/ayam3.png',
+  @override
+  void initState() {
+    super.initState();
+    _checkTokenAndLoadStalls();
+    _searchController.addListener(_onSearchChanged);
+  }
+
+  /// Check token validity dulu sebelum load stalls
+  Future<void> _checkTokenAndLoadStalls() async {
+    // Validate token first
+    final isAuthenticated = await TokenManager.isAuthenticated();
+    
+    if (!isAuthenticated) {
+      // Token expired atau tidak valid - redirect ke login
+      if (mounted) {
+        showDialog(
+          context: context,
+          barrierDismissible: false,
+          builder: (context) => AlertDialog(
+            title: const Text('Sesi Berakhir'),
+            content: const Text('Sesi Anda telah berakhir. Silakan login kembali.'),
+            actions: [
+              TextButton(
+                onPressed: () {
+                  Navigator.of(context).pop();
+                  final authProvider = context.read<AuthProvider>();
+                  authProvider.logout(context);
+                },
+                child: const Text('Login Kembali'),
+              ),
+            ],
+          ),
+        );
+      }
+      return;
+    }
+
+    // Token valid - load stalls
+    _loadStalls();
+  }
+
+  @override
+  void dispose() {
+    _searchController.removeListener(_onSearchChanged);
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _onSearchChanged() {
+    if (_searchController.text.isEmpty || _searchController.text.length >= 3) {
+      _loadStalls();
+    }
+  }
+
+  Future<void> _loadStalls() async {
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+
+    try {
+      // Get foodType dari kategori yang dipilih
+      String? selectedFoodType;
+      final selectedCat = categories.firstWhere(
+        (cat) => cat['id'] == _selectedCategory,
+        orElse: () => categories.last,
+      );
+      selectedFoodType = selectedCat['foodType'] as String?;
+
+      final response = await _stallService.getStalls(
+        page: _currentPage,
+        limit: 20,
+        sortBy: 'rating',
+        sortOrder: 'desc',
+        search: _searchController.text.isNotEmpty ? _searchController.text : null,
+        foodTypes: selectedFoodType, // Filter berdasarkan kategori
+      );
+
+      setState(() {
+        _stalls = response.data;
+        _meta = response.meta;
+        _isLoading = false;
+      });
+    } on TokenExpiredException catch (e) {
+      // Token expired - auto logout user
+      setState(() {
+        _isLoading = false;
+      });
       
-      'featured': false,
-    },
-    {
-      'id': 2,
-      'name': 'Lazzuna Chicken',
-      'subtitle': 'Aneka ayam',
-      'rating': 5,
-      'tags': ['Ayam', 'Nasi', 'Mie'],
-      'image': 'assets/images/mie2.png',
-      
-      'featured': true, // Ada Badge Kuning
-    },
-    {
-      'id': 3,
-      'name': 'pizza hut',
-      'subtitle': 'Aneka ayam',
-      'rating': 5,
-      'tags': ['Ayam', 'Nasi'],
-      'image': 'assets/images/pizza1.png',
-      
-      'featured': false,
-    },
-    {
-      'id': 4,
-      'name': 'Skripy Chicken',
-      'subtitle': 'Aneka ayam',
-      'rating': 5,
-      'tags': ['Ayam', 'Nasi'],
-      'image': 'assets/images/sate3.png',
-      
-      'featured': false,
-    },
-    {
-      'id': 5,
-      'name': 'Mie Gacoan',
-      'subtitle': 'Aneka Mie',
-      'rating': 5,
-      'tags': ['Mie', 'Snack'],
-      'image': 'assets/images/ayam5.png',
-      
-      'featured': false,
-    },
-  ];
+      if (mounted) {
+        // Show dialog
+        showDialog(
+          context: context,
+          barrierDismissible: false,
+          builder: (context) => AlertDialog(
+            title: const Text('Sesi Berakhir'),
+            content: Text(e.toString()),
+            actions: [
+              TextButton(
+                onPressed: () {
+                  Navigator.of(context).pop();
+                  // Force logout
+                  final authProvider = context.read<AuthProvider>();
+                  authProvider.logout(context);
+                },
+                child: const Text('Login Kembali'),
+              ),
+            ],
+          ),
+        );
+      }
+    } catch (e) {
+      setState(() {
+        _errorMessage = e.toString().replaceAll('Exception: ', '');
+        _isLoading = false;
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -85,15 +164,16 @@ class _ExploreScreenState extends State<ExploreScreen> {
 
     return Scaffold(
       backgroundColor: Colors.grey[50], // Background Abu Muda
-      body: Stack(
+      body: Column(
         children: [
           // -------------------------------------------------------
           // 1. KONTEN UTAMA (SCROLLABLE)
           // -------------------------------------------------------
-          SingleChildScrollView(
-            // Padding bawah besar agar tidak tertutup BottomNav
-            padding: const EdgeInsets.only(bottom: 100), 
-            child: Column(
+          Expanded(
+            child: SingleChildScrollView(
+              // Padding bawah besar agar tidak tertutup BottomNav
+              padding: const EdgeInsets.only(bottom: 20), 
+              child: Column(
               children: [
                 // --- A. HEADER SECTION (ORANGE + SEARCH) ---
                 Stack(
@@ -191,23 +271,9 @@ class _ExploreScreenState extends State<ExploreScreen> {
                       bool isSelected = _selectedCategory == cat['id'];
                       return GestureDetector(
                         onTap: () {
-                          if (cat['id'] == 1) {
-                             Navigator.pushReplacementNamed(context, '/category/ayam');
-                           } else if (cat['id'] == 2) {
-                             Navigator.pushReplacementNamed(context, '/category/mie');
-                           } else if (cat['id'] == 3) {
-                             Navigator.pushReplacementNamed(context, '/category/pizza');
-                           } else if (cat['id'] == 4) {
-                             Navigator.pushReplacementNamed(context, '/category/sate');
-                           } else if (cat['id'] == 5) {
-                             // --- LOGIKA BARU: TOMBOL LAINNYA KE EXPLORE ---
-                             Navigator.pushReplacementNamed(context, '/explore');
-                           }
-                           
-                           else {
-                            // Kategori lain cuma ganti tampilan aktif
-                            setState(() => _selectedCategory = cat['id']);
-                          }
+                          // Set kategori yang dipilih dan reload data
+                          setState(() => _selectedCategory = cat['id']);
+                          _loadStalls(); // Reload dengan filter baru
                         },
                         child: Column(
                           children: [
@@ -259,16 +325,53 @@ class _ExploreScreenState extends State<ExploreScreen> {
                 // --- D. RESTAURANT LIST ---
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 24),
-                  child: Column(
-                    children: restaurants.map((resto) => _buildRestaurantCard(resto)).toList(),
-                  ),
+                  child: _isLoading
+                      ? const Center(
+                          child: Padding(
+                            padding: EdgeInsets.all(40),
+                            child: CircularProgressIndicator(),
+                          ),
+                        )
+                      : _errorMessage != null
+                          ? Center(
+                              child: Padding(
+                                padding: const EdgeInsets.all(40),
+                                child: Column(
+                                  children: [
+                                    const Icon(Icons.error_outline, size: 48, color: Colors.red),
+                                    const SizedBox(height: 16),
+                                    Text(
+                                      _errorMessage!,
+                                      style: const TextStyle(color: Colors.red),
+                                      textAlign: TextAlign.center,
+                                    ),
+                                    const SizedBox(height: 16),
+                                    ElevatedButton(
+                                      onPressed: _loadStalls,
+                                      child: const Text('Coba Lagi'),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            )
+                          : _stalls.isEmpty
+                              ? const Center(
+                                  child: Padding(
+                                    padding: EdgeInsets.all(40),
+                                    child: Text('Tidak ada warung ditemukan'),
+                                  ),
+                                )
+                              : Column(
+                                  children: _stalls.map((stall) => _buildRestaurantCard(stall)).toList(),
+                                ),
                 ),
               ],
+            ),
             ),
           ),
 
           // -------------------------------------------------------
-          // 2. BOTTOM NAVIGATION BAR
+          // 2. BOTTOM NAVIGATION BAR (FIXED)
           // -------------------------------------------------------
           Positioned(
             bottom: 0, left: 0, right: 0,
@@ -337,12 +440,12 @@ class _ExploreScreenState extends State<ExploreScreen> {
     );
   }
 
+
+
   // Widget Helper: Restaurant Card
-  Widget _buildRestaurantCard(Map<String, dynamic> data) {
-    // 1. Bungkus Container dengan GestureDetector agar bisa diklik
+  Widget _buildRestaurantCard(Stall stall) {
     return GestureDetector(
       onTap: () {
-        // Navigasi ke halaman detail menu
         Navigator.pushNamed(context, '/restaurant/detail');
       },
       child: Container(
@@ -366,22 +469,47 @@ class _ExploreScreenState extends State<ExploreScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(data['name'], style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                  Text(data['subtitle'], style: const TextStyle(fontSize: 14, color: Colors.grey, fontStyle: FontStyle.italic)),
-                  const SizedBox(height: 8),
-                  // Stars
-                  Row(
-                    children: List.generate(5, (i) => Icon(Icons.star, size: 16, color: i < data['rating'] ? Colors.orange : Colors.grey[300])),
+                  Text(
+                    stall.name, 
+                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  ),
+                  Text(
+                    stall.description, 
+                    style: const TextStyle(fontSize: 14, color: Colors.grey, fontStyle: FontStyle.italic),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                   ),
                   const SizedBox(height: 8),
-                  // Tags
+                  // Stars & Rating
+                  Row(
+                    children: [
+                      ...List.generate(5, (i) => Icon(
+                        Icons.star, 
+                        size: 16, 
+                        color: i < stall.rating.floor() ? Colors.orange : Colors.grey[300],
+                      )),
+                      const SizedBox(width: 8),
+                      Text(
+                        '${stall.rating.toStringAsFixed(1)} (${stall.totalReviews})',
+                        style: const TextStyle(fontSize: 12, color: Colors.grey),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  // Tags (Food Types)
                   Wrap(
                     spacing: 8,
-                    children: (data['tags'] as List).map<Widget>((tag) {
+                    children: stall.foodTypes.take(3).map<Widget>((foodType) {
                       return Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                        decoration: BoxDecoration(color: const Color(0xFF14B8A6), borderRadius: BorderRadius.circular(12)),
-                        child: Text(tag, style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF14B8A6), 
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          foodType, 
+                          style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
+                        ),
                       );
                     }).toList(),
                   ),
@@ -393,39 +521,37 @@ class _ExploreScreenState extends State<ExploreScreen> {
             Stack(
               clipBehavior: Clip.none,
               children: [
-                // Gambar PNG dengan ClipRRect
                 ClipRRect(
                   borderRadius: BorderRadius.circular(16),
-                  child: Image.asset(
-                    data['image'], // Pastikan data di atas sudah path ke assets/images/...
+                  child: Image.network(
+                    stall.stallImageUrl,
                     width: 100,
                     height: 100,
                     fit: BoxFit.cover,
+                    loadingBuilder: (context, child, loadingProgress) {
+                      if (loadingProgress == null) return child;
+                      return Container(
+                        width: 100,
+                        height: 100,
+                        color: Colors.grey[200],
+                        child: const Center(
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
+                      );
+                    },
+                    errorBuilder: (context, error, stackTrace) {
+                      return Container(
+                        width: 100,
+                        height: 100,
+                        decoration: BoxDecoration(
+                          color: Colors.grey[200],
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: const Icon(Icons.store, size: 40, color: Colors.grey),
+                      );
+                    },
                   ),
                 ),
-                
-                // Badge Featured (Stiker Kuning)
-                if (data['featured'] == true)
-                  Positioned(
-                    top: -5, right: -5,
-                    child: Transform.rotate(
-                      angle: 0.2,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: Colors.yellow[400],
-                          borderRadius: BorderRadius.circular(8),
-                          boxShadow: [const BoxShadow(color: Colors.black26, blurRadius: 4)],
-                        ),
-                        child: Column(
-                          children: const [
-                            Text("Promo", style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.red)),
-                            Text("Baru", style: TextStyle(fontSize: 8, fontWeight: FontWeight.bold, color: Colors.red)),
-                          ],
-                        ),
-                      ),
-                    ),
-                  )
               ],
             ),
           ],
