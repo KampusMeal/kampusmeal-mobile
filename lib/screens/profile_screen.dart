@@ -1,9 +1,10 @@
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:image_picker/image_picker.dart'; // 1. Import Image Picker
-import 'dart:io'; // 2. Import File IO
-
+import 'package:image_picker/image_picker.dart';
 import '../providers/auth_provider.dart';
+import '../services/user_service.dart';
+import '../utils/token_storage.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -14,17 +15,22 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen> {
   bool _isEditMode = false;
-  bool _showPassword = false;
+  bool _showOldPassword = false;
+  bool _showNewPassword = false;
   bool _showConfirmPassword = false;
+  bool _isLoading = false;
 
   // Variabel untuk menyimpan Foto Baru
-  File? _selectedImage; 
+  Uint8List? _selectedImageBytes;
+  String? _selectedImageName;
   final ImagePicker _picker = ImagePicker();
+  final UserService _userService = UserService();
 
   late TextEditingController _nameController;
   late TextEditingController _emailController;
-  final TextEditingController _passwordController = TextEditingController(text: "12345678");
-  final TextEditingController _confirmPasswordController = TextEditingController(text: "12345678");
+  final TextEditingController _oldPasswordController = TextEditingController();
+  final TextEditingController _newPasswordController = TextEditingController();
+  final TextEditingController _confirmPasswordController = TextEditingController();
 
   @override
   void initState() {
@@ -38,7 +44,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
   void dispose() {
     _nameController.dispose();
     _emailController.dispose();
-    _passwordController.dispose();
+    _oldPasswordController.dispose();
+    _newPasswordController.dispose();
     _confirmPasswordController.dispose();
     super.dispose();
   }
@@ -46,15 +53,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
   // --- FUNGSI AMBIL GAMBAR ---
   Future<void> _pickImage(ImageSource source) async {
     try {
-      final XFile? image = await _picker.pickImage(source: source);
+      final XFile? image = await _picker.pickImage(
+        source: source,
+        imageQuality: 80,
+        maxWidth: 1024,
+      );
       if (image != null) {
+        final bytes = await image.readAsBytes();
         setState(() {
-          _selectedImage = File(image.path); // Simpan file gambar
+          _selectedImageBytes = bytes;
+          _selectedImageName = image.name;
         });
-        if (mounted) Navigator.pop(context); // Tutup bottom sheet
+        if (mounted) Navigator.pop(context);
       }
     } catch (e) {
-      print("Error ambil gambar: $e");
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Gagal memilih gambar: $e')),
+        );
+      }
     }
   }
 
@@ -94,17 +111,106 @@ class _ProfileScreenState extends State<ProfileScreen> {
     });
   }
 
-  void _saveProfile() {
+  Future<void> _saveProfile() async {
+    // Validate password fields if any is filled
+    final hasOldPass = _oldPasswordController.text.isNotEmpty;
+    final hasNewPass = _newPasswordController.text.isNotEmpty;
+    final hasConfirmPass = _confirmPasswordController.text.isNotEmpty;
+
+    if (hasOldPass || hasNewPass || hasConfirmPass) {
+      // If any password field is filled, all must be filled
+      if (!hasOldPass || !hasNewPass || !hasConfirmPass) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Untuk ganti password, semua field password harus diisi'),
+            backgroundColor: Colors.red,
+          ),
+        );
+        return;
+      }
+
+      // Check if new password matches confirm
+      if (_newPasswordController.text != _confirmPasswordController.text) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Password baru dan konfirmasi tidak cocok'),
+            backgroundColor: Colors.red,
+          ),
+        );
+        return;
+      }
+
+      // Check minimum length
+      if (_newPasswordController.text.length < 8) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Password baru minimal 8 karakter'),
+            backgroundColor: Colors.red,
+          ),
+        );
+        return;
+      }
+    }
+
     setState(() {
-      _isEditMode = false;
+      _isLoading = true;
     });
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text("Profil berhasil diperbarui!"), backgroundColor: Colors.green),
-    );
+
+    try {
+      final updatedUser = await _userService.updateProfile(
+        username: _nameController.text.trim(),
+        profileImageBytes: _selectedImageBytes,
+        profileImageName: _selectedImageName,
+        oldPassword: hasOldPass ? _oldPasswordController.text : null,
+        newPassword: hasNewPass ? _newPasswordController.text : null,
+        confirmPassword: hasConfirmPass ? _confirmPasswordController.text : null,
+      );
+
+      // Update local storage with new user data
+      await TokenStorage.saveUserData(updatedUser.toJson());
+
+      // Update AuthProvider
+      if (mounted) {
+        final authProvider = context.read<AuthProvider>();
+        await authProvider.checkAuthStatus();
+
+        setState(() {
+          _isEditMode = false;
+          _isLoading = false;
+          // Clear password fields
+          _oldPasswordController.clear();
+          _newPasswordController.clear();
+          _confirmPasswordController.clear();
+          // Clear selected image
+          _selectedImageBytes = null;
+          _selectedImageName = null;
+        });
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Profil berhasil diperbarui!'),
+            backgroundColor: Colors.green,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(e.toString().replaceAll('Exception: ', '')),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
   }
 
-  void _logout() {
-    Navigator.pushNamedAndRemoveUntil(context, '/login', (route) => false);
+  Future<void> _logout() async {
+    final authProvider = context.read<AuthProvider>();
+    await authProvider.logout(context);
   }
 
   @override
@@ -216,13 +322,28 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   // --- HELPER: WIDGET FOTO PROFIL ---
   Widget _buildProfileImage({double size = 70}) {
+    final authProvider = context.watch<AuthProvider>();
+    final photoURL = authProvider.userData?['photoURL'] as String?;
+
     return Container(
-      width: size, height: size,
-      decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.grey[200]),
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: Colors.grey[200],
+      ),
       child: ClipOval(
-        child: _selectedImage != null
-            ? Image.file(_selectedImage!, fit: BoxFit.cover) // Tampilkan foto dari galeri/kamera
-            : Image.asset('assets/images/foto_profil.png', fit: BoxFit.cover), // Default Asset
+        child: _selectedImageBytes != null
+            ? Image.memory(_selectedImageBytes!, fit: BoxFit.cover)
+            : photoURL != null && photoURL.isNotEmpty
+                ? Image.network(
+                    photoURL,
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) {
+                      return Image.asset('assets/images/foto_profil.png', fit: BoxFit.cover);
+                    },
+                  )
+                : Image.asset('assets/images/foto_profil.png', fit: BoxFit.cover),
       ),
     );
   }
@@ -361,19 +482,64 @@ const Divider(height: 1, color: Colors.grey, indent: 20, endIndent: 20),
           _buildInputLabel("Nama pengguna"),
           _buildTextField(_nameController),
           const SizedBox(height: 16),
-          _buildInputLabel("Kata sandi"),
-          _buildTextField(_passwordController, isPassword: true, showPass: _showPassword, togglePass: () => setState(() => _showPassword = !_showPassword)),
+          
+          const Divider(height: 32, thickness: 1),
+          const Text(
+            "Ganti Password (Opsional)",
+            style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.grey),
+          ),
           const SizedBox(height: 16),
-          _buildInputLabel("Konfirmasi kata sandi"),
-          _buildTextField(_confirmPasswordController, isPassword: true, showPass: _showConfirmPassword, togglePass: () => setState(() => _showConfirmPassword = !_showConfirmPassword)),
+          
+          _buildInputLabel("Password Lama"),
+          _buildTextField(
+            _oldPasswordController,
+            isPassword: true,
+            showPass: _showOldPassword,
+            togglePass: () => setState(() => _showOldPassword = !_showOldPassword),
+            hint: "Kosongkan jika tidak ganti password",
+          ),
+          const SizedBox(height: 16),
+          
+          _buildInputLabel("Password Baru"),
+          _buildTextField(
+            _newPasswordController,
+            isPassword: true,
+            showPass: _showNewPassword,
+            togglePass: () => setState(() => _showNewPassword = !_showNewPassword),
+            hint: "Minimal 8 karakter",
+          ),
+          const SizedBox(height: 16),
+          
+          _buildInputLabel("Konfirmasi Password Baru"),
+          _buildTextField(
+            _confirmPasswordController,
+            isPassword: true,
+            showPass: _showConfirmPassword,
+            togglePass: () => setState(() => _showConfirmPassword = !_showConfirmPassword),
+            hint: "Ulangi password baru",
+          ),
           const SizedBox(height: 30),
 
           SizedBox(
             width: double.infinity,
             child: ElevatedButton(
-              onPressed: _saveProfile,
-              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF2ECC71), foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 16), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
-              child: const Text("Simpan", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+              onPressed: _isLoading ? null : _saveProfile,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF2ECC71),
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(vertical: 16),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              ),
+              child: _isLoading
+                  ? const SizedBox(
+                      height: 20,
+                      width: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                      ),
+                    )
+                  : const Text("Simpan", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
             ),
           ),
         ],
@@ -400,16 +566,36 @@ const Divider(height: 1, color: Colors.grey, indent: 20, endIndent: 20),
     return Align(alignment: Alignment.centerLeft, child: Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(label, style: const TextStyle(color: Color(0xFFFF7449), fontWeight: FontWeight.bold, fontSize: 14))));
   }
 
-  Widget _buildTextField(TextEditingController controller, {bool isPassword = false, bool showPass = false, VoidCallback? togglePass}) {
+  Widget _buildTextField(
+    TextEditingController controller, {
+    bool isPassword = false,
+    bool showPass = false,
+    VoidCallback? togglePass,
+    String? hint,
+  }) {
     return Container(
-      decoration: BoxDecoration(color: Colors.grey[50], borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.grey[300]!)),
+      decoration: BoxDecoration(
+        color: Colors.grey[50],
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.grey[300]!),
+      ),
       child: TextField(
         controller: controller,
         obscureText: isPassword && !showPass,
         decoration: InputDecoration(
           border: InputBorder.none,
           contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          suffixIcon: isPassword ? IconButton(icon: Icon(showPass ? Icons.visibility_off : Icons.visibility, color: const Color(0xFFFF7449)), onPressed: togglePass) : null,
+          hintText: hint,
+          hintStyle: TextStyle(color: Colors.grey[400], fontSize: 14),
+          suffixIcon: isPassword
+              ? IconButton(
+                  icon: Icon(
+                    showPass ? Icons.visibility_off : Icons.visibility,
+                    color: const Color(0xFFFF7449),
+                  ),
+                  onPressed: togglePass,
+                )
+              : null,
         ),
       ),
     );
