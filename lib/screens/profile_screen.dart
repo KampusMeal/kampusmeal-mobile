@@ -38,6 +38,41 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     _nameController = TextEditingController(text: authProvider.username ?? "User");
     _emailController = TextEditingController(text: authProvider.email ?? "user@kampusmeal.com");
+    
+    // Load fresh profile from API
+    _loadProfile();
+  }
+
+  Future<void> _loadProfile() async {
+    try {
+      final profile = await _userService.getProfile();
+      
+      // Update local storage with fresh data
+      await TokenStorage.saveUserData(profile.toJson());
+      
+      // Update AuthProvider
+      if (mounted) {
+        final authProvider = context.read<AuthProvider>();
+        await authProvider.checkAuthStatus();
+        
+        // Update controllers with fresh data
+        setState(() {
+          _nameController.text = profile.username;
+          _emailController.text = profile.email;
+        });
+      }
+    } catch (e) {
+      // Silently fail - use cached data from local storage
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Menggunakan data cache: ${e.toString().replaceAll('Exception: ', '')}'),
+            backgroundColor: Colors.orange,
+            duration: const Duration(seconds: 2),
+          ),
+        );
+      }
+    }
   }
 
   @override
@@ -323,7 +358,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
   // --- HELPER: WIDGET FOTO PROFIL ---
   Widget _buildProfileImage({double size = 70}) {
     final authProvider = context.watch<AuthProvider>();
+    // Try both photoURL and profileImageUrl
     final photoURL = authProvider.userData?['photoURL'] as String?;
+    final profileImageUrl = authProvider.userData?['profileImageUrl'] as String?;
+    final imageUrl = profileImageUrl ?? photoURL;
 
     return Container(
       width: size,
@@ -335,10 +373,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
       child: ClipOval(
         child: _selectedImageBytes != null
             ? Image.memory(_selectedImageBytes!, fit: BoxFit.cover)
-            : photoURL != null && photoURL.isNotEmpty
+            : imageUrl != null && imageUrl.isNotEmpty
                 ? Image.network(
-                    photoURL,
+                    imageUrl,
                     fit: BoxFit.cover,
+                    loadingBuilder: (context, child, loadingProgress) {
+                      if (loadingProgress == null) return child;
+                      return Center(
+                        child: CircularProgressIndicator(
+                          value: loadingProgress.expectedTotalBytes != null
+                              ? loadingProgress.cumulativeBytesLoaded /
+                                  loadingProgress.expectedTotalBytes!
+                              : null,
+                          strokeWidth: 2,
+                          color: const Color(0xFFFF7449),
+                        ),
+                      );
+                    },
                     errorBuilder: (context, error, stackTrace) {
                       return Image.asset('assets/images/foto_profil.png', fit: BoxFit.cover);
                     },

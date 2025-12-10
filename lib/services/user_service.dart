@@ -6,6 +6,27 @@ import 'api_client.dart';
 class UserService {
   final ApiClient _apiClient = ApiClient();
 
+  /// Get current user profile
+  Future<UserModel> getProfile() async {
+    try {
+      final response = await _apiClient.dio.get('/auth/me');
+
+      if (response.statusCode == 200) {
+        final profileResponse = ProfileResponse.fromJson(
+          response.data as Map<String, dynamic>,
+        );
+        if (profileResponse.data != null) {
+          return profileResponse.data!;
+        }
+        throw Exception('Data profile tidak ditemukan');
+      } else {
+        throw Exception('Gagal mengambil profile');
+      }
+    } on DioException catch (e) {
+      throw _handleDioError(e);
+    }
+  }
+
   /// Update user profile
   /// All parameters are optional, but at least one must be provided
   Future<UserModel> updateProfile({

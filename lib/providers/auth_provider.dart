@@ -33,6 +33,7 @@ class AuthProvider with ChangeNotifier {
   String? get username => _userData?['username'];
   String? get email => _userData?['email'];
   String? get userId => _userData?['uid'];
+  String? get profileImageUrl => _userData?['profileImageUrl'] ?? _userData?['photoURL'];
 
   // ----------------- ACTIONS -----------------
 
