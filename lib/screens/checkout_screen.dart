@@ -304,7 +304,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                             width: double.infinity,
                             child: ElevatedButton(
                               onPressed: () {
-                                // Aksi Bayar
+                                // Aksi Bayar 
+                                Navigator.pushNamed(context, '/payment');
                                 print("Bayar Total: $totalPrice");
                               },
                               style: ElevatedButton.styleFrom(

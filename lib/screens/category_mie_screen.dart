@@ -138,7 +138,7 @@ class _CategoryMieScreenState extends State<CategoryMieScreen> {
                       ),
                     ),
 
-                           Positioned(
+                    Positioned(
                     top: 16,
                     right: -10,
                     child: Transform.rotate(

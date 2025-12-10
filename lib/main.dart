@@ -17,6 +17,7 @@ import 'screens/category_pizza_screen.dart';
 import 'screens/category_sate_screen.dart';
 import 'screens/restaurant_detail_screen.dart';
 import 'screens/checkout_screen.dart';
+import 'screens/payment_screen.dart';
 Future<void> main() async {
   // Load environment variables
   await dotenv.load(fileName: ".env");
@@ -68,6 +69,7 @@ class KampusMealApp extends StatelessWidget {
           '/category/sate': (context) => const CategorySateScreen(),
           '/restaurant/detail': (context) => const RestaurantDetailScreen(),
           '/checkout': (context) => const CheckoutScreen(),
+          '/payment': (context) => const PaymentScreen(),
         },
       ),
     );
