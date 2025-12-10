@@ -446,7 +446,11 @@ class _ExploreScreenState extends State<ExploreScreen> {
   Widget _buildRestaurantCard(Stall stall) {
     return GestureDetector(
       onTap: () {
-        Navigator.pushNamed(context, '/restaurant/detail');
+        Navigator.pushNamed(
+          context, 
+          '/restaurant/detail',
+          arguments: stall.id, // Pass stall ID
+        );
       },
       child: Container(
         margin: const EdgeInsets.only(bottom: 16),

@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import '../models/stall.dart';
+import '../models/stall_detail.dart';
 import 'api_client.dart';
 
 /// Custom exception untuk token expired
@@ -68,14 +69,14 @@ class StallService {
   /// Get single stall by ID (untuk detail page)
   /// 
   /// Token akan otomatis ter-attach via ApiClient interceptor
-  Future<Stall> getStallById(String id) async {
+  Future<StallDetail> getStallById(String id) async {
     try {
       // Request dengan Dio - token otomatis ter-attach via interceptor
       final response = await _apiClient.dio.get('/stalls/$id');
 
       if (response.statusCode == 200) {
-        final data = response.data as Map<String, dynamic>;
-        return Stall.fromJson(data['data']);
+        final responseData = StallDetailResponse.fromJson(response.data as Map<String, dynamic>);
+        return responseData.data;
       } else {
         throw Exception('Gagal mengambil data warung');
       }
