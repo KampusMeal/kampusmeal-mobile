@@ -58,24 +58,24 @@ class CartProvider with ChangeNotifier {
   }
 
   /// Update item quantity
+  /// Tidak set isLoading = true supaya tidak trigger full page rebuild
+  /// UI sudah handle optimistic update di level widget
   Future<void> updateQuantity({
     required String menuItemId,
     required int quantity,
   }) async {
-    _isLoading = true;
     _errorMessage = null;
-    notifyListeners();
+    // Tidak panggil notifyListeners() di sini - biarkan optimistic update handle UI
 
     try {
       _cartData = await _cartService.updateItemQuantity(
         menuItemId: menuItemId,
         quantity: quantity,
       );
-      _isLoading = false;
+      // Notify setelah data berhasil diupdate untuk sync total price, dll
       notifyListeners();
     } catch (e) {
       _errorMessage = e.toString().replaceAll('Exception: ', '');
-      _isLoading = false;
       notifyListeners();
       rethrow;
     }
