@@ -1,25 +1,20 @@
-name: flutter_application_1
+name: KampusMeal
 description: "A new Flutter project."
 publish_to: "none"
 
 version: 1.0.0+1
 
 environment:
-  sdk: ^3.9.0
+  sdk: ^3.9.2
 
 dependencies:
   flutter:
     sdk: flutter
 
-  # --- Icons ---
   cupertino_icons: ^1.0.8
-
-  # --- State Management & Utils ---
   provider: ^6.1.5+1
   flutter_dotenv: ^5.2.1
   shared_preferences: ^2.2.2
-  
-  # --- Formatting & Network ---
   intl: ^0.18.1
   http: ^1.2.0
 
@@ -27,11 +22,18 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^5.0.0
+  flutter_launcher_icons: "^0.13.1"
+
+# ❗ Bagian ini harus DI LUAR "flutter:"
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/icon/app_icon.png"
 
 flutter:
   uses-material-design: true
 
-  # Assets
   assets:
     - assets/images/
+    - assets/icon/
     - .env
