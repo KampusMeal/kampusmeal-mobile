@@ -540,7 +540,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
       ],
       
       // Button Berikan Ulasan (full width below for completed orders)
-      if (isCompleted) ...[
+      if (isCompleted && !order.hasReviewed) ...[
         const SizedBox(height: 12),
         SizedBox(
           width: double.infinity,
