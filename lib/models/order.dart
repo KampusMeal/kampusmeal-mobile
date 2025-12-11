@@ -32,6 +32,7 @@ class OrderHistoryItem {
   final String? deliveryMethod;
   final String status;
   final String? rejectionReason;
+  final bool hasReviewed;
 
   OrderHistoryItem({
     required this.orderId,
@@ -43,6 +44,7 @@ class OrderHistoryItem {
     this.deliveryMethod,
     required this.status,
     this.rejectionReason,
+    required this.hasReviewed,
   });
 
   static num _parseNum(dynamic value) {
@@ -66,6 +68,7 @@ class OrderHistoryItem {
       deliveryMethod: json['deliveryMethod']?.toString(),
       status: json['status']?.toString() ?? '',
       rejectionReason: json['rejectionReason']?.toString(),
+      hasReviewed: json['hasReviewed'] == true,
     );
   }
 }
