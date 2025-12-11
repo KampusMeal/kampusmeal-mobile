@@ -85,6 +85,7 @@ class KampusMealApp extends StatelessWidget {
           '/profile': (context) => const ProfileScreen(),
           '/profile/edit': (context) => const EditProfileScreen(),
           '/profile/edit-address': (context) => const EditAddressScreen(),
+          '/profile/riwayat': (context) => const OrderHistoryScreen(),
           '/order-history': (context) => const OrderHistoryScreen(),
           '/address': (context) => const AddressScreen(),
           '/about': (context) => const AboutScreen(),

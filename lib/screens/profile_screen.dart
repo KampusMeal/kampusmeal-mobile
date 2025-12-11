@@ -346,10 +346,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
             children: [
               const Padding(padding: EdgeInsets.only(left: 24, top: 20, bottom: 10), child: Text("Informasi", style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF14B8A6)))),
               _buildMenuItem(
-  Icons.history, 
-  "Riwayat pesanan", 
-  onTap: () => Navigator.pushNamed(context, '/order-history'), // <--- Tambah ini
-),
+                Icons.history,
+                "Riwayat pesanan",
+                onTap: () => Navigator.pushNamed(context, '/profile/riwayat'),
+              ),
               const Divider(height: 2, color: Colors.grey, indent: 20, endIndent: 20),
               _buildMenuItem(
                 Icons.map_outlined,

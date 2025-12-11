@@ -21,6 +21,55 @@ class CheckoutResponse {
   }
 }
 
+// Model untuk Order History (response dari GET /orders)
+class OrderHistoryItem {
+  final String orderId;
+  final String orderDate;
+  final String stallName;
+  final String stallImageUrl;
+  final List<String> menuItems;
+  final num totalPrice;
+  final String? deliveryMethod;
+  final String status;
+  final String? rejectionReason;
+
+  OrderHistoryItem({
+    required this.orderId,
+    required this.orderDate,
+    required this.stallName,
+    required this.stallImageUrl,
+    required this.menuItems,
+    required this.totalPrice,
+    this.deliveryMethod,
+    required this.status,
+    this.rejectionReason,
+  });
+
+  static num _parseNum(dynamic value) {
+    if (value == null) return 0;
+    if (value is num) return value;
+    if (value is String) return num.tryParse(value) ?? 0;
+    return 0;
+  }
+
+  factory OrderHistoryItem.fromJson(Map<String, dynamic> json) {
+    return OrderHistoryItem(
+      orderId: json['orderId']?.toString() ?? '',
+      orderDate: json['orderDate']?.toString() ?? '',
+      stallName: json['stallName']?.toString() ?? '',
+      stallImageUrl: json['stallImageUrl']?.toString() ?? '',
+      menuItems: (json['menuItems'] as List?)
+              ?.map((item) => item.toString())
+              .toList() ??
+          [],
+      totalPrice: _parseNum(json['totalPrice']),
+      deliveryMethod: json['deliveryMethod']?.toString(),
+      status: json['status']?.toString() ?? '',
+      rejectionReason: json['rejectionReason']?.toString(),
+    );
+  }
+}
+
 class OrderModel {
   final String id;
   final String username;

@@ -1,4 +1,3 @@
-import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import '../models/order.dart';
 import 'api_client.dart';
@@ -6,13 +5,48 @@ import 'api_client.dart';
 class OrderService {
   final ApiClient _apiClient = ApiClient();
 
+  /// Get order history
+  Future<List<OrderHistoryItem>> getOrderHistory() async {
+    try {
+      final response = await _apiClient.dio.get('/orders');
+
+      if (response.statusCode == 200) {
+        final data = response.data;
+        
+        // Handle response structure: {success, statusCode, message, data: [...]}
+        List<dynamic> ordersJson;
+        if (data is Map<String, dynamic>) {
+          // If response has data field
+          if (data['data'] is List) {
+            ordersJson = data['data'] as List;
+          } else {
+            ordersJson = [];
+          }
+        } else if (data is List) {
+          // If response is directly a list
+          ordersJson = data;
+        } else {
+          ordersJson = [];
+        }
+
+        return ordersJson
+            .map((json) => OrderHistoryItem.fromJson(json as Map<String, dynamic>))
+            .toList();
+      } else {
+        throw Exception('Gagal mengambil riwayat pesanan');
+      }
+    } on DioException catch (e) {
+      throw _handleDioError(e);
+    }
+  }
+
   /// Checkout - Create order from cart with payment proof
   /// [deliveryMethod] - 'pickup' atau 'delivery'
-  /// [imageBytes] - Bytes dari file gambar (support web & mobile)
+  /// [imageBytes] - Bytes dari file gambar
   /// [fileName] - Nama file gambar
   Future<OrderModel> checkout({
     required String deliveryMethod,
-    required Uint8List imageBytes,
+    required List<int> imageBytes,
     required String fileName,
   }) async {
     try {
@@ -48,7 +82,7 @@ class OrderService {
     }
   }
 
-  /// Handle DioException dan convert ke user-friendly message
+  /// Handle DioException
   Exception _handleDioError(DioException error) {
     if (error.response != null) {
       final statusCode = error.response!.statusCode;
@@ -66,13 +100,13 @@ class OrderService {
       }
 
       if (statusCode == 404) {
-        return Exception('Cart kosong atau tidak ditemukan');
+        return Exception('Data tidak ditemukan');
       }
 
       if (statusCode != null && statusCode >= 400 && statusCode < 500) {
         final message = data is Map<String, dynamic>
-            ? data['message'] ?? 'Gagal melakukan checkout'
-            : 'Gagal melakukan checkout';
+            ? data['message'] ?? 'Terjadi kesalahan'
+            : 'Terjadi kesalahan';
         return Exception(message);
       }
 
