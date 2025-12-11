@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../services/order_service.dart';
+import '../services/notification_service.dart';
 import '../models/order.dart';
 import 'review/review_order_screen.dart';
 
@@ -13,15 +15,32 @@ class OrderHistoryScreen extends StatefulWidget {
 
 class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
   final OrderService _orderService = OrderService();
+  final NotificationService _notificationService = NotificationService();
+  
   List<OrderHistoryItem> _orders = [];
   bool _isLoading = true;
   String? _errorMessage;
   String _selectedFilter = 'semua';
+  
+  // Untuk tracking status sebelumnya (notifikasi)
+  final Map<String, String> _previousStatuses = {};
+  Timer? _pollingTimer;
 
   @override
   void initState() {
     super.initState();
     _loadOrders();
+    
+    // Polling setiap 30 detik untuk cek perubahan status
+    _pollingTimer = Timer.periodic(const Duration(seconds: 30), (_) {
+      _loadOrdersSilently();
+    });
+  }
+  
+  @override
+  void dispose() {
+    _pollingTimer?.cancel();
+    super.dispose();
   }
 
   Future<void> _loadOrders() async {
@@ -33,6 +52,9 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
     try {
       final orders = await _orderService.getOrderHistory();
       if (mounted) {
+        // Cek perubahan status dan kirim notifikasi jika ada
+        _checkAndNotifyStatusChanges(orders);
+        
         setState(() {
           _orders = orders;
           _isLoading = false;
@@ -45,6 +67,70 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
           _isLoading = false;
         });
       }
+    }
+  }
+  
+  /// Load orders tanpa loading indicator (untuk background polling)
+  Future<void> _loadOrdersSilently() async {
+    try {
+      final orders = await _orderService.getOrderHistory();
+      if (mounted) {
+        // Cek perubahan status dan kirim notifikasi jika ada
+        _checkAndNotifyStatusChanges(orders);
+        
+        setState(() {
+          _orders = orders;
+        });
+      }
+    } catch (e) {
+      // Silent fail untuk background polling
+      debugPrint('Silent refresh failed: $e');
+    }
+  }
+  
+  /// Bandingkan status lama dengan baru dan trigger notifikasi jika berubah
+  void _checkAndNotifyStatusChanges(List<OrderHistoryItem> newOrders) {
+    for (final order in newOrders) {
+      final previousStatus = _previousStatuses[order.orderId];
+      final currentStatus = order.status.toLowerCase();
+      
+      // Skip jika status sama atau belum ada data sebelumnya (first load)
+      if (previousStatus == null) {
+        _previousStatuses[order.orderId] = currentStatus;
+        continue;
+      }
+      
+      if (previousStatus == currentStatus) {
+        continue;
+      }
+      
+      // Trigger notifikasi berdasarkan status baru
+      final orderId = order.orderId.hashCode.abs(); // Convert ke positive int
+      
+      switch (currentStatus) {
+        case 'waiting_confirmation':
+          _notificationService.notifyWaitingConfirmation(order.stallName, orderId);
+          break;
+        case 'processing':
+          _notificationService.notifyProcessing(order.stallName, orderId);
+          break;
+        case 'ready':
+          if (order.deliveryMethod?.toLowerCase() == 'delivery') {
+            _notificationService.notifyReadyDelivery(order.stallName, orderId);
+          } else {
+            _notificationService.notifyReadyPickup(order.stallName, orderId);
+          }
+          break;
+        case 'completed':
+          _notificationService.notifyCompleted(order.stallName, orderId);
+          break;
+        case 'rejected':
+          _notificationService.notifyRejected(order.stallName, order.rejectionReason, orderId);
+          break;
+      }
+      
+      // Update status yang tersimpan
+      _previousStatuses[order.orderId] = currentStatus;
     }
   }
 
