@@ -1,5 +1,8 @@
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
-import 'dart:async'; // Diperlukan untuk Timer
+import 'package:provider/provider.dart';
+import '../services/order_service.dart';
+import '../providers/cart_provider.dart';
 
 class PaymentLoadingScreen extends StatefulWidget {
   const PaymentLoadingScreen({super.key});
@@ -9,68 +12,106 @@ class PaymentLoadingScreen extends StatefulWidget {
 }
 
 class _PaymentLoadingScreenState extends State<PaymentLoadingScreen> {
-  // Status apakah sedang loading atau sudah sukses
+  final OrderService _orderService = OrderService();
+  
   bool _isLoading = true;
+  bool _isSuccess = false;
+  String? _errorMessage;
+
+  Uint8List? _imageBytes;
+  String? _fileName;
+  String? _deliveryMethod;
+  bool _initialized = false;
 
   @override
-  void initState() {
-    super.initState();
-    startLoadingProcess();
-  }
-
-  // Fungsi untuk simulasi proses loading
-  void startLoadingProcess() {
-    // 1. Tahan di status Loading selama 3 detik
-    Timer(const Duration(seconds: 3), () {
-      if (mounted) {
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Get arguments only once
+    if (!_initialized) {
+      _initialized = true;
+      final args = ModalRoute.of(context)?.settings.arguments;
+      if (args is Map<String, dynamic>) {
+        _imageBytes = args['imageBytes'] as Uint8List?;
+        _fileName = args['fileName'] as String? ?? 'bukti_transfer.jpg';
+        _deliveryMethod = args['deliveryMethod'] as String?;
+      }
+      _deliveryMethod ??= 'pickup';
+      
+      // Start checkout process
+      if (_imageBytes != null) {
+        _processCheckout();
+      } else {
         setState(() {
-          _isLoading = false; // Ubah status menjadi Sukses (muncul centang)
+          _isLoading = false;
+          _errorMessage = 'Bukti pembayaran tidak ditemukan';
         });
       }
+    }
+  }
 
-      // 2. Tahan di status Sukses selama 2 detik, lalu pindah ke Home
-      Timer(const Duration(seconds: 2), () {
+  Future<void> _processCheckout() async {
+    try {
+      await _orderService.checkout(
+        deliveryMethod: _deliveryMethod!,
+        imageBytes: _imageBytes!,
+        fileName: _fileName!,
+      );
+
+      // Success - clear cart and show success
+      if (mounted) {
+        context.read<CartProvider>().clearCart();
+        setState(() {
+          _isLoading = false;
+          _isSuccess = true;
+        });
+
+        // Navigate to home after 2 seconds
+        await Future.delayed(const Duration(seconds: 2));
         if (mounted) {
-          // Navigasi ke Home dan hapus semua history route sebelumnya
-          // agar user tidak bisa menekan tombol back ke halaman loading/pembayaran
           Navigator.pushNamedAndRemoveUntil(context, '/home', (route) => false);
         }
-      });
-    });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+          _isSuccess = false;
+          _errorMessage = e.toString().replaceAll('Exception: ', '');
+        });
+      }
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.grey[50], // Latar belakang abu muda
+      backgroundColor: Colors.grey[50],
       body: Center(
-        // AnimatedSwitcher membuat transisi halus antara loading dan centang
         child: AnimatedSwitcher(
           duration: const Duration(milliseconds: 500),
           transitionBuilder: (Widget child, Animation<double> animation) {
-            // Efek animasi scale (membesar saat muncul)
             return ScaleTransition(scale: animation, child: child);
           },
-          // Pilih widget berdasarkan status _isLoading
           child: _isLoading
               ? _buildLoadingState()
-              : _buildSuccessState(),
+              : _isSuccess
+                  ? _buildSuccessState()
+                  : _buildErrorState(),
         ),
       ),
     );
   }
 
-  // --- WIDGET TAMPILAN LOADING BERPUTAR ---
   Widget _buildLoadingState() {
     return Column(
-      key: const ValueKey(1), // Key unik untuk AnimatedSwitcher
+      key: const ValueKey(1),
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        // Ganti "Selamat Datang" dengan ini:
         SizedBox(
-          width: 80, height: 80,
+          width: 80,
+          height: 80,
           child: CircularProgressIndicator(
-            color: const Color(0xFFFF7449), // Warna Orange aplikasi
+            color: const Color(0xFFFF7449),
             strokeWidth: 8,
             backgroundColor: Colors.orange[100],
           ),
@@ -89,13 +130,11 @@ class _PaymentLoadingScreenState extends State<PaymentLoadingScreen> {
     );
   }
 
-  // --- WIDGET TAMPILAN SUKSES CENTANG ---
   Widget _buildSuccessState() {
     return Column(
-      key: const ValueKey(2), // Key unik untuk AnimatedSwitcher
+      key: const ValueKey(2),
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        // Ikon Centang Besar
         Container(
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
@@ -115,6 +154,71 @@ class _PaymentLoadingScreenState extends State<PaymentLoadingScreen> {
           style: TextStyle(fontSize: 14, color: Colors.grey[600]),
         ),
       ],
+    );
+  }
+
+
+  Widget _buildErrorState() {
+    return Padding(
+      padding: const EdgeInsets.all(40),
+      child: Column(
+        key: const ValueKey(3),
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: Colors.red[50],
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(Icons.error_rounded, color: Colors.red, size: 100),
+          ),
+          const SizedBox(height: 30),
+          const Text(
+            "Pembayaran Gagal",
+            style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Colors.black87),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            _errorMessage ?? 'Terjadi kesalahan',
+            style: TextStyle(fontSize: 14, color: Colors.grey[600]),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 24),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              ElevatedButton(
+                onPressed: () {
+                  setState(() {
+                    _isLoading = true;
+                    _errorMessage = null;
+                  });
+                  _processCheckout();
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFFFF7449),
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+                child: const Text('Coba Lagi'),
+              ),
+              const SizedBox(width: 12),
+              OutlinedButton(
+                onPressed: () => Navigator.pop(context),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: const Color(0xFFFF7449),
+                  side: const BorderSide(color: Color(0xFFFF7449)),
+                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+                child: const Text('Kembali'),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

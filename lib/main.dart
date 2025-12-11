@@ -5,21 +5,20 @@ import 'package:provider/provider.dart';
 // Import file-file yang sudah kita buat (sesuaikan nama project Anda jika perlu)
 // Jika error, pastikan path import-nya benar
 import 'providers/auth_provider.dart';
+import 'providers/cart_provider.dart';
 import 'screens/home_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/register_screen.dart';
 import 'screens/splash_screen.dart';
 import 'screens/welcome_screen.dart';
 import 'screens/explore_screen.dart';
-import 'screens/category_ayam_screen.dart';
-import 'screens/category_mie_screen.dart';
-import 'screens/category_pizza_screen.dart';
-import 'screens/category_sate_screen.dart';
 import 'screens/restaurant_detail_screen.dart';
 import 'screens/checkout_screen.dart';
 import 'screens/payment_screen.dart';
 import 'screens/payment_loading_screen.dart';
 import 'screens/profile_screen.dart';
+import 'screens/edit_profile_screen.dart';
+import 'screens/edit_address_screen.dart';
 import 'screens/order_history_screen.dart';
 import 'screens/address_screen.dart';
 import 'screens/about_screen.dart';
@@ -37,7 +36,10 @@ class KampusMealApp extends StatelessWidget {
     // 1. MultiProvider: Syarat Wajib State Management [Requirements: Poin 19, 20]
     // Kita bungkus seluruh aplikasi agar AuthProvider bisa diakses dari mana saja.
     return MultiProvider(
-      providers: [ChangeNotifierProvider(create: (_) => AuthProvider())],
+      providers: [
+        ChangeNotifierProvider(create: (_) => AuthProvider()),
+        ChangeNotifierProvider(create: (_) => CartProvider()),
+      ],
       child: MaterialApp(
         title: 'Kampus Meal',
         debugShowCheckedModeBanner:
@@ -68,15 +70,14 @@ class KampusMealApp extends StatelessWidget {
           '/welcome': (context) => const WelcomeScreen(),
           '/home': (context) => const HomeScreen(),
           '/explore': (context) => const ExploreScreen(),
-          '/category/ayam': (context) => const CategoryAyamScreen(),
-          '/category/mie': (context) => const CategoryMieScreen(),
-          '/category/pizza': (context) => const CategoryPizzaScreen(),
-          '/category/sate': (context) => const CategorySateScreen(),
           '/restaurant/detail': (context) => const RestaurantDetailScreen(),
           '/checkout': (context) => const CheckoutScreen(),
           '/payment': (context) => const PaymentScreen(),
           '/payment/loading': (context) => const PaymentLoadingScreen(),
           '/profile': (context) => const ProfileScreen(),
+          '/profile/edit': (context) => const EditProfileScreen(),
+          '/profile/edit-address': (context) => const EditAddressScreen(),
+          '/profile/riwayat': (context) => const OrderHistoryScreen(),
           '/order-history': (context) => const OrderHistoryScreen(),
           '/address': (context) => const AddressScreen(),
           '/about': (context) => const AboutScreen(),

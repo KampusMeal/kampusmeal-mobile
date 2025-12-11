@@ -41,8 +41,20 @@ class _ExploreScreenState extends State<ExploreScreen> {
   @override
   void initState() {
     super.initState();
-    _checkTokenAndLoadStalls();
     _searchController.addListener(_onSearchChanged);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    
+    // Get category from navigation arguments
+    final args = ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
+    if (args != null && args['categoryId'] != null) {
+      _selectedCategory = args['categoryId'] as int;
+    }
+    
+    _checkTokenAndLoadStalls();
   }
 
   /// Check token validity dulu sebelum load stalls
@@ -159,8 +171,8 @@ class _ExploreScreenState extends State<ExploreScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // Ambil Nama User
-    final username = context.select<AuthProvider, String>((p) => p.usernameController.text);
+    // Ambil username dari AuthProvider
+    final username = context.select<AuthProvider, String?>((p) => p.username) ?? 'User';
 
     return Scaffold(
       backgroundColor: Colors.grey[50], // Background Abu Muda
@@ -355,10 +367,60 @@ class _ExploreScreenState extends State<ExploreScreen> {
                               ),
                             )
                           : _stalls.isEmpty
-                              ? const Center(
-                                  child: Padding(
-                                    padding: EdgeInsets.all(40),
-                                    child: Text('Tidak ada warung ditemukan'),
+                              ? Container(
+                                  width: double.infinity,
+                                  height: 300,
+                                  margin: const EdgeInsets.symmetric(horizontal: 8),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(20),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: Colors.black.withValues(alpha: 0.05),
+                                        blurRadius: 10,
+                                        offset: const Offset(0, 4),
+                                      ),
+                                    ],
+                                  ),
+                                  child: Center(
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Container(
+                                          width: 80,
+                                          height: 80,
+                                          decoration: BoxDecoration(
+                                            color: Colors.grey[100],
+                                            shape: BoxShape.circle,
+                                          ),
+                                          child: Icon(
+                                            Icons.store_outlined,
+                                            size: 40,
+                                            color: Colors.grey[400],
+                                          ),
+                                        ),
+                                        const SizedBox(height: 20),
+                                        Text(
+                                          'Belum ada warung',
+                                          style: TextStyle(
+                                            fontSize: 16,
+                                            fontWeight: FontWeight.w600,
+                                            color: Colors.grey[700],
+                                          ),
+                                        ),
+                                        const SizedBox(height: 8),
+                                        Text(
+                                          _searchController.text.isNotEmpty
+                                              ? 'Coba kata kunci lain'
+                                              : 'Belum ada warung di kategori ini',
+                                          style: TextStyle(
+                                            fontSize: 13,
+                                            color: Colors.grey[500],
+                                          ),
+                                          textAlign: TextAlign.center,
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 )
                               : Column(
@@ -446,7 +508,11 @@ class _ExploreScreenState extends State<ExploreScreen> {
   Widget _buildRestaurantCard(Stall stall) {
     return GestureDetector(
       onTap: () {
-        Navigator.pushNamed(context, '/restaurant/detail');
+        Navigator.pushNamed(
+          context, 
+          '/restaurant/detail',
+          arguments: stall.id, // Pass stall ID
+        );
       },
       child: Container(
         margin: const EdgeInsets.only(bottom: 16),

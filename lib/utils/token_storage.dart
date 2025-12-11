@@ -22,6 +22,9 @@ class TokenStorage {
   static const String _userDataKey = 'user_data';
   static const String _userIdKey = 'user_id';
   static const String _userRoleKey = 'user_role';
+  static const String _usernameKey = 'username';
+  static const String _emailKey = 'email';
+  static const String _profileImageUrlKey = 'profile_image_url';
 
   // ==================== TOKEN ====================
 
@@ -61,6 +64,17 @@ class TokenStorage {
     if (userData['role'] != null) {
       await _storage.write(key: _userRoleKey, value: userData['role'].toString());
     }
+    if (userData['username'] != null) {
+      await _storage.write(key: _usernameKey, value: userData['username'].toString());
+    }
+    if (userData['email'] != null) {
+      await _storage.write(key: _emailKey, value: userData['email'].toString());
+    }
+    // Prioritize profileImageUrl over photoURL
+    final imageUrl = userData['profileImageUrl'] ?? userData['photoURL'];
+    if (imageUrl != null) {
+      await _storage.write(key: _profileImageUrlKey, value: imageUrl.toString());
+    }
   }
 
   /// Ambil user data dari secure storage
@@ -88,11 +102,29 @@ class TokenStorage {
     return await _storage.read(key: _userRoleKey);
   }
 
+  /// Get username dari storage
+  static Future<String?> getUsername() async {
+    return await _storage.read(key: _usernameKey);
+  }
+
+  /// Get email dari storage
+  static Future<String?> getEmail() async {
+    return await _storage.read(key: _emailKey);
+  }
+
+  /// Get profile image URL dari storage
+  static Future<String?> getProfileImageUrl() async {
+    return await _storage.read(key: _profileImageUrlKey);
+  }
+
   /// Hapus user data dari secure storage
   static Future<void> deleteUserData() async {
     await _storage.delete(key: _userDataKey);
     await _storage.delete(key: _userIdKey);
     await _storage.delete(key: _userRoleKey);
+    await _storage.delete(key: _usernameKey);
+    await _storage.delete(key: _emailKey);
+    await _storage.delete(key: _profileImageUrlKey);
   }
 
   // ==================== CLEAR ALL ====================
