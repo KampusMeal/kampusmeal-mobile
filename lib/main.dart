@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 // Jika error, pastikan path import-nya benar
 import 'providers/auth_provider.dart';
 import 'providers/cart_provider.dart';
+import 'services/notification_service.dart';
 import 'screens/home_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/register_screen.dart';
@@ -23,6 +24,12 @@ import 'screens/order_history_screen.dart';
 import 'screens/address_screen.dart';
 import 'screens/about_screen.dart';
 Future<void> main() async {
+  // Pastikan Flutter binding sudah terinisialisasi
+  WidgetsFlutterBinding.ensureInitialized();
+  
+  // Inisialisasi Notification Service
+  await NotificationService().init();
+  
   // Load environment variables
   await dotenv.load(fileName: ".env");
   runApp(const KampusMealApp());
