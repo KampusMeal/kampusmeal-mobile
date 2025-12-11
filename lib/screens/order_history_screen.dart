@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../services/order_service.dart';
 import '../models/order.dart';
+import 'review/review_order_screen.dart';
 
 class OrderHistoryScreen extends StatefulWidget {
   const OrderHistoryScreen({super.key});
@@ -545,13 +546,15 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
           width: double.infinity,
           child: ElevatedButton(
             onPressed: () {
-              // TODO: Navigate to review screen
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Fitur ulasan akan segera hadir'),
-                  duration: Duration(seconds: 2),
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => ReviewOrderScreen(order: order),
                 ),
-              );
+              ).then((_) {
+                 // Refresh page when back (to potentially update status if reviewed)
+                 _loadOrders();
+              });
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFFFF7449),
