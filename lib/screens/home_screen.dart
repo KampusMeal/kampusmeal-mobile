@@ -204,20 +204,13 @@ class _HomeScreenState extends State<HomeScreen> {
                           bool isSelected = _selectedCategory == cat['id'];
                           return GestureDetector(
                             onTap: () {
-                          // --- LOGIKA NAVIGASI SEMUA KATEGORI ---
-                          if (cat['id'] == 1) {
-                            Navigator.pushNamed(context, '/category/ayam');
-                          } else if (cat['id'] == 2) {
-                            Navigator.pushNamed(context, '/category/mie');
-                          } else if (cat['id'] == 3) {
-                            Navigator.pushNamed(context, '/category/pizza');
-                          } else if (cat['id'] == 4) {
-                            Navigator.pushNamed(context, '/category/sate');
-                          } else if (cat['id'] == 5) {
-                            // Tombol "Lainnya" mengarah ke Explore
-                            Navigator.pushReplacementNamed(context, '/explore'); 
-                          }
-                        },
+                              // Navigasi ke Explore dengan kategori yang dipilih
+                              Navigator.pushReplacementNamed(
+                                context,
+                                '/explore',
+                                arguments: {'categoryId': cat['id']},
+                              );
+                            },
                             child: AnimatedScale(
                               scale: isSelected ? 1.1 : 1.0,
                               duration: const Duration(milliseconds: 200),

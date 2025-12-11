@@ -12,10 +12,6 @@ import 'screens/register_screen.dart';
 import 'screens/splash_screen.dart';
 import 'screens/welcome_screen.dart';
 import 'screens/explore_screen.dart';
-import 'screens/category_ayam_screen.dart';
-import 'screens/category_mie_screen.dart';
-import 'screens/category_pizza_screen.dart';
-import 'screens/category_sate_screen.dart';
 import 'screens/restaurant_detail_screen.dart';
 import 'screens/checkout_screen.dart';
 import 'screens/payment_screen.dart';
@@ -74,10 +70,6 @@ class KampusMealApp extends StatelessWidget {
           '/welcome': (context) => const WelcomeScreen(),
           '/home': (context) => const HomeScreen(),
           '/explore': (context) => const ExploreScreen(),
-          '/category/ayam': (context) => const CategoryAyamScreen(),
-          '/category/mie': (context) => const CategoryMieScreen(),
-          '/category/pizza': (context) => const CategoryPizzaScreen(),
-          '/category/sate': (context) => const CategorySateScreen(),
           '/restaurant/detail': (context) => const RestaurantDetailScreen(),
           '/checkout': (context) => const CheckoutScreen(),
           '/payment': (context) => const PaymentScreen(),

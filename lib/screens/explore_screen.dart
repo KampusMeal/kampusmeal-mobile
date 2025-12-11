@@ -41,8 +41,20 @@ class _ExploreScreenState extends State<ExploreScreen> {
   @override
   void initState() {
     super.initState();
-    _checkTokenAndLoadStalls();
     _searchController.addListener(_onSearchChanged);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    
+    // Get category from navigation arguments
+    final args = ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
+    if (args != null && args['categoryId'] != null) {
+      _selectedCategory = args['categoryId'] as int;
+    }
+    
+    _checkTokenAndLoadStalls();
   }
 
   /// Check token validity dulu sebelum load stalls
